@@ -1,0 +1,29 @@
+{
+  "id": "S1",
+  "title": "Morning Peak",
+  "titleZhTw": "早高峰多任務並發",
+  "titleZhCn": "早高峰多任务并发",
+  "description": "08:30 morning rush: 5 robots across 4 floors, 8 tasks in 15 minutes (5 cross-floor) with peak corridor traffic.",
+  "seed": 20261216,
+  "startClock": "08:30",
+  "crowdProfile": "morning_peak",
+  "robots": [
+    { "id": "JB-01", "node": "F1-STBY1", "battery": 92, "isolationCapable": true },
+    { "id": "JB-02", "node": "F2-STBY1", "battery": 88, "isolationCapable": false },
+    { "id": "JB-03", "node": "F3-STBY1", "battery": 95, "isolationCapable": false },
+    { "id": "JB-04", "node": "F4-STBY1", "battery": 84, "isolationCapable": false },
+    { "id": "JB-05", "node": "F1-CHG1", "battery": 98, "isolationCapable": true }
+  ],
+  "events": [
+    { "t": 0, "type": "task", "origin": "2A-01", "dest": "CT-1", "priority": "P2", "autoConfirmAfterS": 18 },
+    { "t": 20, "type": "task", "origin": "3B-01", "dest": "OR-2F", "priority": "P1", "clinicalFlags": { "oxygen": true }, "autoConfirmAfterS": 15 },
+    { "t": 60, "type": "task", "origin": "4A-01", "dest": "MRI-1", "priority": "P2", "autoConfirmAfterS": 20 },
+    { "t": 140, "type": "task", "origin": "1A-01", "dest": "CT-2", "priority": "P2", "autoConfirmAfterS": 18 },
+    { "t": 240, "type": "crowd_surge", "zone": "F2-Z-STREET", "rho": 0.9, "durationS": 420 },
+    { "t": 300, "type": "task", "origin": "2B-01", "dest": "DSA-1", "priority": "P1", "clinicalFlags": { "escort": true }, "autoConfirmAfterS": 15 },
+    { "t": 450, "type": "task", "origin": "3A-01", "dest": "ENDO-4F", "priority": "P3", "autoConfirmAfterS": 20 },
+    { "t": 620, "type": "task", "origin": "4B-01", "dest": "US-3F", "priority": "P3", "autoConfirmAfterS": 20 },
+    { "t": 800, "type": "task", "origin": "1A-03", "dest": "DR-1", "priority": "P2", "autoConfirmAfterS": 18 }
+  ],
+  "endWhen": "all_done"
+}

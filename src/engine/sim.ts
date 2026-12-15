@@ -1,0 +1,1635 @@
+import { EventBus } from './bus';
+import { SimClock } from './clock';
+import { CrowdManager } from './crowd/crowdManager';
+import { buildAssignmentCostMatrix, hungarianAssign } from './dispatch/hungarian';
+import { ElevatorManager } from './elevator/elevatorManager';
+import { buildRouteWithAlternatives, findPath, getEdgeLengthMm } from './graph/pathfinder';
+import { computeKpis } from './kpi/kpiTracker';
+import { cloneParams, DEFAULT_PARAMS } from './params';
+import { ReservationTable, reservePath, spaceTimeAStar } from './reservation/stAstar';
+import { SeededRNG } from './rng';
+import { TaskManager } from './tasks/taskManager';
+import { TrafficManager } from './traffic/trafficManager';
+import type {
+  Alert,
+  Decision,
+  MapData,
+  MapEdge,
+  MapNode,
+  NewTaskInput,
+  Params,
+  Priority,
+  Robot,
+  RobotInit,
+  Route,
+  RouteLeg,
+  ScenarioDef,
+  ScenarioEvent,
+  SimCommand,
+  Simulation,
+  Snapshot,
+  Task,
+} from './types';
+
+export class SimulationEngine implements Simulation {
+  private map!: MapData;
+  private nodeMap = new Map<string, MapNode>();
+  private edgeMap = new Map<string, MapEdge>();
+  private floorZ = new Map<string, number>();
+  private params: Params = cloneParams(DEFAULT_PARAMS);
+  private seed = 20261216;
+  private mode: 'smart' | 'baseline' = 'smart';
+  private scenarioId = 'free';
+
+  private clock = new SimClock();
+  private bus = new EventBus();
+  private rng = new SeededRNG(20261216);
+  private tasks!: TaskManager;
+  private elevators!: ElevatorManager;
+  private traffic!: TrafficManager;
+  private crowd!: CrowdManager;
+  private reservations = new ReservationTable();
+
+  private robots = new Map<string, Robot>();
+  private decisions: Decision[] = [];
+  private alerts: Alert[] = [];
+  private alertSeq = 0;
+  private routeSeq = 0;
+  private collisionCount = 0;
+  private lastDispatchT = -999;
+  private lastStateBroadcastT = -999;
+  private blockedEdges = new Set<string>();
+  private pendingDisinfect = new Set<string>();
+  private waitTimerByRobot = new Map<string, number>();
+  private retreatModeRobots = new Set<string>();
+  private arrivedAutoHandoverAt = new Map<string, number>();
+
+  // Scenario playback
+  private pendingScenarioEvents: ScenarioEvent[] = [];
+  private automatedUiCue?: { target: string; label: string; untilT: number };
+  private onCameraPreset?: (preset: string) => void;
+
+  // Background random task generator (Free Mode)
+  private bgTasksPerHour = 0;
+  private nextBgTaskT = Infinity;
+
+  load(map: MapData, robotsInit: RobotInit[], params: Params = DEFAULT_PARAMS, seed = 20261216, startClock = '08:30'): void {
+    this.map = structuredClone(map);
+    this.params = cloneParams(params);
+    this.seed = seed;
+    this.rng = new SeededRNG(seed);
+    this.clock.reset(startClock);
+    this.bus.clear();
+    this.reservations.clearAll();
+
+    this.nodeMap.clear();
+    this.edgeMap.clear();
+    this.floorZ.clear();
+    for (const f of this.map.floors) this.floorZ.set(f.id, f.z);
+    for (const n of this.map.nodes) this.nodeMap.set(n.id, n);
+    for (const e of this.map.edges) this.edgeMap.set(e.id, e);
+
+    this.tasks = new TaskManager(this.map, this.params, this.bus);
+    this.elevators = new ElevatorManager(this.map, this.params, this.bus);
+    this.traffic = new TrafficManager(this.map, this.params, this.bus);
+    this.crowd = new CrowdManager(this.map, this.params, this.rng, this.bus);
+
+    this.robots.clear();
+    this.decisions = [];
+    this.alerts = [];
+    this.alertSeq = 0;
+    this.routeSeq = 0;
+    this.collisionCount = 0;
+    this.lastDispatchT = -999;
+    this.lastStateBroadcastT = -999;
+    this.blockedEdges.clear();
+    this.pendingDisinfect.clear();
+    this.waitTimerByRobot.clear();
+    this.retreatModeRobots.clear();
+    this.arrivedAutoHandoverAt.clear();
+    this.pendingScenarioEvents = [];
+    this.automatedUiCue = undefined;
+
+    for (const ri of robotsInit) {
+      const node = this.nodeMap.get(ri.node) ?? this.map.nodes[0];
+      const robot: Robot = {
+        id: ri.id,
+        floor: node.floor,
+        nodeId: node.id,
+        x: node.x,
+        y: node.y,
+        headingDeg: 0,
+        speed: 0,
+        battery: ri.battery,
+        state: 'IDLE',
+        isolationCapable: ri.isolationCapable ?? false,
+        extended: false,
+        clampProgress: 0,
+        routeLegIndex: 0,
+        heldResources: [node.id],
+        loadedTimeS: 0,
+        emptyDistanceMm: 0,
+        loadedDistanceMm: 0,
+        totalActiveTimeS: 0,
+        replanCount: 0,
+      };
+      this.robots.set(robot.id, robot);
+      this.traffic.claimInitialNode(robot.id, node.id);
+    }
+
+    if (this.bgTasksPerHour > 0) {
+      this.scheduleNextBgTask();
+    } else {
+      this.nextBgTaskT = Infinity;
+    }
+  }
+
+  loadScenario(scenario: ScenarioDef, map: MapData, params: Params = DEFAULT_PARAMS, mode?: 'smart' | 'baseline', onCameraPreset?: (p: string) => void): void {
+    if (mode) this.mode = mode;
+    this.scenarioId = scenario.id;
+    this.onCameraPreset = onCameraPreset;
+    this.load(map, scenario.robots, params, scenario.seed, scenario.startClock);
+    this.scenarioId = scenario.id;
+    this.crowd.setProfile(scenario.crowdProfile);
+    this.pendingScenarioEvents = [...scenario.events].sort((a, b) => a.t - b.t);
+  }
+
+  setBackgroundRate(tasksPerHour: number): void {
+    this.bgTasksPerHour = Math.max(0, tasksPerHour);
+    if (this.bgTasksPerHour > 0 && this.nextBgTaskT === Infinity) {
+      this.scheduleNextBgTask();
+    } else if (this.bgTasksPerHour === 0) {
+      this.nextBgTaskT = Infinity;
+    }
+  }
+
+  private scheduleNextBgTask(): void {
+    if (this.bgTasksPerHour <= 0) {
+      this.nextBgTaskT = Infinity;
+      return;
+    }
+    const meanIntervalS = 3600 / this.bgTasksPerHour;
+    const u = Math.max(0.05, this.rng.next());
+    this.nextBgTaskT = this.clock.simTimeS + Math.max(5, Math.round(-Math.log(u) * meanIntervalS));
+  }
+
+  setMode(mode: 'smart' | 'baseline'): void {
+    this.mode = mode;
+  }
+
+  getMode(): 'smart' | 'baseline' {
+    return this.mode;
+  }
+
+  on(topic: string, fn: (msg: unknown) => void): () => void {
+    return this.bus.on(topic, (msg) => fn(msg));
+  }
+
+  submitTask(input: NewTaskInput): { ok: boolean; taskId?: string; error?: string } {
+    const res = this.tasks.submit(input, this.clock.simTimeS);
+    if (!res.ok) return res;
+    const task = this.tasks.getTask(res.taskId!)!;
+
+    // Trigger immediate P0 preemption if applicable (Spec 6.10)
+    if (task.priority === 'P0') {
+      this.handleEmergencyPreemption(task);
+    } else if (this.clock.simTimeS - this.lastDispatchT >= 0.5) {
+      this.runDispatchCycle();
+    }
+    return res;
+  }
+
+  command(cmd: SimCommand): { ok: boolean; error?: string } {
+    const nowS = this.clock.simTimeS;
+    switch (cmd.type) {
+      case 'RELEASE_BRAKE': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        t.brakeReleased = true;
+        t.timeline.push({ t: nowS, event: 'BRAKE_RELEASED', detail: 'Bed brake released' });
+        return { ok: true };
+      }
+      case 'CONFIRM_ESCORT': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        t.escortArrived = true;
+        t.timeline.push({ t: nowS, event: 'ESCORT_ARRIVED', detail: 'Clinical escort present' });
+        return { ok: true };
+      }
+      case 'CONFIRM_DEPART': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        if (t.status !== 'READY') return { ok: false, error: `Cannot depart in status ${t.status}` };
+        if (t.clinicalFlags.escort && !t.escortArrived) {
+          return { ok: false, error: 'Clinical escort has not confirmed arrival' };
+        }
+        const robot = t.robotId ? this.robots.get(t.robotId) : undefined;
+        if (!robot) return { ok: false, error: 'Assigned robot missing' };
+
+        this.tasks.transition(t.taskId, 'IN_TRANSIT', nowS, 'Nurse confirmed departure');
+        robot.state = 'TRANSIT';
+        this.planRobotLegToGoal(robot, t.destNode, true, t);
+        return { ok: true };
+      }
+      case 'PAUSE_TASK': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        if (t.status !== 'IN_TRANSIT') return { ok: false, error: `Cannot pause in ${t.status}` };
+        this.tasks.transition(t.taskId, 'PAUSED', nowS, 'Paused by operator');
+        const r = t.robotId ? this.robots.get(t.robotId) : undefined;
+        if (r) r.speed = 0;
+        return { ok: true };
+      }
+      case 'RESUME_TASK': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        if (t.status !== 'PAUSED') return { ok: false, error: `Cannot resume in ${t.status}` };
+        this.tasks.transition(t.taskId, 'IN_TRANSIT', nowS, 'Resumed by operator');
+        return { ok: true };
+      }
+      case 'OPERATIONAL_STOP': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        if (t.status === 'IN_TRANSIT') {
+          this.tasks.transition(t.taskId, 'PAUSED', nowS, `Controlled operational stop by ${cmd.by} (Not E-Stop)`);
+          const r = t.robotId ? this.robots.get(t.robotId) : undefined;
+          if (r) r.speed = 0;
+          return { ok: true };
+        }
+        return { ok: false, error: `Operational stop only applies during transit (current: ${t.status})` };
+      }
+      case 'CANCEL_TASK': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        // Tech Doc 5.7: cannot cancel IN_TRANSIT
+        if (!['QUEUED', 'ASSIGNED', 'TO_PICKUP', 'DOCKING', 'READY'].includes(t.status)) {
+          return { ok: false, error: `Cannot cancel task in status ${t.status}` };
+        }
+        this.tasks.transition(t.taskId, 'CANCELLED', nowS, 'Cancelled by user');
+        if (t.robotId) {
+          const r = this.robots.get(t.robotId);
+          if (r) this.releaseRobotFromTask(r);
+        }
+        return { ok: true };
+      }
+      case 'REROUTE_TASK': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        const dest = this.nodeMap.get(cmd.destNode);
+        if (!dest || dest.closed) return { ok: false, error: 'Invalid destination' };
+        t.destNode = dest.id;
+        t.destLabel = dest.dept ? `${dest.dept} (${dest.floor})` : (dest.label ?? dest.id);
+        t.timeline.push({ t: nowS, event: 'REROUTED', detail: `New destination: ${t.destLabel}` });
+        const r = t.robotId ? this.robots.get(t.robotId) : undefined;
+        if (r && (t.status === 'IN_TRANSIT' || t.status === 'PAUSED')) {
+          if (t.status === 'PAUSED') this.tasks.transition(t.taskId, 'IN_TRANSIT', nowS, 'Resumed after reroute');
+          this.planRobotLegToGoal(r, t.destNode, true, t);
+        }
+        return { ok: true };
+      }
+      case 'SWITCH_MANUAL': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        if (!['IN_TRANSIT', 'PAUSED'].includes(t.status)) {
+          return { ok: false, error: `Cannot switch to manual in ${t.status}` };
+        }
+        this.tasks.transition(t.taskId, 'MANUAL', nowS, 'Handed over to manual push mode');
+        if (t.robotId) {
+          const r = this.robots.get(t.robotId);
+          if (r) this.releaseRobotFromTask(r);
+        }
+        return { ok: true };
+      }
+      case 'CONFIRM_HANDOVER': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        if (t.status !== 'ARRIVED') return { ok: false, error: `Task is not ARRIVED (${t.status})` };
+        this.tasks.transition(t.taskId, 'UNDOCKING', nowS, 'Receiving department confirmed handover');
+        t.undockingProgressS = 0;
+        const r = t.robotId ? this.robots.get(t.robotId) : undefined;
+        if (r) r.state = 'UNDOCKING';
+        return { ok: true };
+      }
+      case 'OVERRIDE_PRIORITY': {
+        const t = this.tasks.getTask(cmd.taskId);
+        if (!t) return { ok: false, error: 'Task not found' };
+        t.priority = cmd.priority;
+        t.timeline.push({ t: nowS, event: 'PRIORITY_OVERRIDE', detail: `${cmd.priority}: ${cmd.reason}` });
+        this.tasks.recomputeScores(nowS);
+        if (cmd.priority === 'P0' && ['QUEUED', 'ASSIGNED', 'TO_PICKUP'].includes(t.status)) {
+          this.handleEmergencyPreemption(t);
+        }
+        return { ok: true };
+      }
+      case 'REASSIGN_TASK': {
+        const t = this.tasks.getTask(cmd.taskId);
+        const r = this.robots.get(cmd.robotId);
+        if (!t || !r) return { ok: false, error: 'Task or robot not found' };
+        if (!['QUEUED', 'ASSIGNED', 'TO_PICKUP'].includes(t.status)) {
+          return { ok: false, error: 'Cannot reassign once docked or in transit' };
+        }
+        if (t.robotId && t.robotId !== r.id) {
+          const oldR = this.robots.get(t.robotId);
+          if (oldR) this.releaseRobotFromTask(oldR);
+        }
+        if (r.taskId && r.taskId !== t.taskId) {
+          const oldT = this.tasks.getTask(r.taskId);
+          if (oldT && oldT.status === 'TO_PICKUP') {
+            this.tasks.transition(oldT.taskId, 'QUEUED', nowS, `Reassigned ${r.id} manually`);
+            oldT.robotId = undefined;
+          }
+          this.releaseRobotFromTask(r);
+        }
+        this.assignTaskToRobot(t, r, [`Manual assignment: ${cmd.reason}`], false);
+        return { ok: true };
+      }
+      case 'ROBOT_ESTOP': {
+        const r = this.robots.get(cmd.robotId);
+        if (!r) return { ok: false, error: 'Robot not found' };
+        r.state = 'ESTOP';
+        r.speed = 0;
+        r.estopUntil = nowS + (cmd.durationS ?? 120);
+        this.emitAlert({
+          t: nowS,
+          level: 'critical',
+          code: 'ESTOP',
+          robotId: r.id,
+          taskId: r.taskId,
+          floor: r.floor,
+          x: r.x,
+          y: r.y,
+          text: `Robot ${r.id} triggered Emergency Stop (E-STOP)`,
+        });
+        // Trigger replanning for other moving robots
+        this.replanOtherRobots(r.id);
+        return { ok: true };
+      }
+      case 'ROBOT_CLEAR_ESTOP': {
+        const r = this.robots.get(cmd.robotId);
+        if (!r) return { ok: false, error: 'Robot not found' };
+        r.estopUntil = undefined;
+        r.stuckSimulated = false;
+        r.state = r.taskId ? (this.tasks.getTask(r.taskId)?.status === 'IN_TRANSIT' ? 'TRANSIT' : 'TO_PICKUP') : 'IDLE';
+        return { ok: true };
+      }
+      case 'ROBOT_OFFLINE': {
+        const r = this.robots.get(cmd.robotId);
+        if (!r) return { ok: false, error: 'Robot not found' };
+        if (cmd.offline) {
+          r.state = 'OFFLINE';
+          r.speed = 0;
+          this.emitAlert({
+            t: nowS,
+            level: 'critical',
+            code: 'OFFLINE',
+            robotId: r.id,
+            floor: r.floor,
+            x: r.x,
+            y: r.y,
+            text: `Robot ${r.id} went OFFLINE`,
+          });
+        } else {
+          r.state = r.taskId ? 'TO_PICKUP' : 'IDLE';
+        }
+        return { ok: true };
+      }
+      case 'ROBOT_STUCK': {
+        const r = this.robots.get(cmd.robotId);
+        if (!r) return { ok: false, error: 'Robot not found' };
+        r.stuckSimulated = cmd.stuck;
+        if (cmd.stuck) {
+          r.speed = 0;
+          this.emitAlert({
+            t: nowS,
+            level: 'warn',
+            code: 'STUCK',
+            robotId: r.id,
+            floor: r.floor,
+            x: r.x,
+            y: r.y,
+            text: `Robot ${r.id} reported stuck / zero velocity`,
+          });
+        }
+        return { ok: true };
+      }
+      case 'ROBOT_SEND_HOME': {
+        const r = this.robots.get(cmd.robotId);
+        if (!r || r.taskId) return { ok: false, error: 'Robot busy or not found' };
+        this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
+        return { ok: true };
+      }
+      case 'CLOSE_EDGE': {
+        const e = this.edgeMap.get(cmd.edgeId);
+        if (!e) return { ok: false, error: 'Edge not found' };
+        e.closed = cmd.closed;
+        if (cmd.closed) this.blockedEdges.add(e.id);
+        else this.blockedEdges.delete(e.id);
+        this.replanOtherRobots('');
+        return { ok: true };
+      }
+      case 'WET_EDGE': {
+        const e = this.edgeMap.get(cmd.edgeId);
+        if (!e) return { ok: false, error: 'Edge not found' };
+        e.wetFloor = cmd.wet;
+        this.replanOtherRobots('');
+        return { ok: true };
+      }
+      case 'CROWD_SURGE': {
+        this.crowd.injectSurge(cmd.zoneId, cmd.rho, cmd.durationS, nowS);
+        return { ok: true };
+      }
+      case 'ELEVATOR_QUEUE_OVERRIDE': {
+        this.elevators.injectQueue(cmd.elevatorId, cmd.floor, cmd.extraBeds, cmd.extraPeople);
+        this.replanOtherRobots('');
+        return { ok: true };
+      }
+      case 'ELEVATOR_FAULT': {
+        this.elevators.setFault(cmd.elevatorId, cmd.fault);
+        if (cmd.fault) {
+          this.emitAlert({
+            t: nowS,
+            level: 'critical',
+            code: 'ELEVATOR',
+            text: `Elevator ${cmd.elevatorId} fault injected — rerouting fleet`,
+          });
+        }
+        this.replanOtherRobots('');
+        return { ok: true };
+      }
+      case 'UPDATE_PARAMS': {
+        this.params = { ...this.params, ...cmd.patch };
+        this.tasks.updateParams(this.params);
+        this.elevators.updateParams(this.params);
+        this.traffic.updateParams(this.params);
+        return { ok: true };
+      }
+      case 'ACKNOWLEDGE_ALERT': {
+        const a = this.alerts.find((x) => x.id === cmd.alertId);
+        if (a) a.acknowledged = true;
+        return { ok: true };
+      }
+    }
+  }
+
+  /**
+   * Advances simulation by dtS (standard 0.1s fixed step, Spec Section 2 & 6).
+   */
+  step(dtS: number): void {
+    const subSteps = Math.max(1, Math.round(dtS / 0.1));
+    const stepSize = dtS / subSteps;
+    for (let i = 0; i < subSteps; i++) {
+      this.stepOnce(stepSize);
+    }
+  }
+
+  private stepOnce(dtS: number): void {
+    this.clock.advance(dtS);
+    const nowS = this.clock.simTimeS;
+
+    // 1. Process Scenario Events
+    while (this.pendingScenarioEvents.length > 0 && this.pendingScenarioEvents[0].t <= nowS + 1e-6) {
+      const ev = this.pendingScenarioEvents.shift()!;
+      this.executeScenarioEvent(ev, nowS);
+    }
+
+    // 2. Background task generator (Free Mode)
+    if (nowS >= this.nextBgTaskT) {
+      this.spawnBackgroundTask();
+      this.scheduleNextBgTask();
+    }
+
+    // 3. Crowd update every 5s
+    this.crowd.step(nowS, this.clock.hourOfDay, (elevId, floor, people) => {
+      const car = this.elevators.getCars().find((c) => c.id === elevId);
+      const curPeople = car?.hallQueue[floor]?.people ?? 0;
+      const next = Math.min(18, Math.max(0, curPeople + people));
+      this.elevators.setHallPeople(elevId, floor, next);
+    });
+
+    // 4. Advance Elevators
+    const robotTargetFloors = new Map<string, string>();
+    for (const r of this.robots.values()) {
+      if (r.elevatorTargetFloor) robotTargetFloors.set(r.id, r.elevatorTargetFloor);
+    }
+    const elevEvents = this.elevators.step(dtS, nowS, robotTargetFloors);
+    for (const ev of elevEvents.readyToBoard) {
+      const r = this.robots.get(ev.robotId);
+      if (!r) continue;
+      this.traffic.releaseAll(r.id);
+      r.floor = 'IN_ELEVATOR';
+      r.waitingReason = undefined;
+      const task = r.taskId ? this.tasks.getTask(r.taskId) : undefined;
+      if (task) task.subStatus = 'inElevator';
+    }
+    for (const ev of elevEvents.arrivedAtTarget) {
+      const r = this.robots.get(ev.robotId);
+      if (!r) continue;
+      const leg = r.route?.legs[r.routeLegIndex];
+      const exitNodeId = leg?.to ?? this.map.elevators.find((e) => e.id === ev.elevatorId)?.lobbies[ev.floor];
+      if (exitNodeId) {
+        const exitNode = this.nodeMap.get(exitNodeId)!;
+        r.floor = exitNode.floor;
+        r.nodeId = exitNode.id;
+        r.x = exitNode.x;
+        r.y = exitNode.y;
+        this.traffic.claimInitialNode(r.id, exitNode.id);
+      }
+      r.elevatorId = undefined;
+      r.elevatorTargetFloor = undefined;
+      r.waitingReason = undefined;
+      r.routeLegIndex++;
+
+      const task = r.taskId ? this.tasks.getTask(r.taskId) : undefined;
+      if (task) task.subStatus = 'moving';
+
+      // Re-reserve remaining route via Space-Time A* on destination floor (Spec 6.5)
+      if (this.mode === 'smart' && r.route && r.routeLegIndex < r.route.legs.length) {
+        this.applySpaceTimeForCurrentFloor(r, task);
+      }
+    }
+
+    // 5. Periodic 1s Dispatch & Deadlock Check (Spec 6.1)
+    if (nowS - this.lastDispatchT >= this.params.dispatchIntervalS - 1e-6) {
+      this.lastDispatchT = nowS;
+      this.reservations.clearBefore(Math.floor(nowS) - 2);
+      this.tasks.checkTimeouts(nowS, (a) => this.emitAlert(a));
+      this.runDispatchCycle();
+      this.runDeadlockResolution(nowS);
+    }
+
+    // 6. Advance Robots (0.1s kinematics, docking, undocking, battery)
+    this.stepRobots(dtS, nowS);
+
+    // 7. Safety Invariant Verification (T14)
+    const violation = this.traffic.checkSafetyInvariants(Array.from(this.robots.values()));
+    if (violation) {
+      this.collisionCount++;
+      this.emitAlert({
+        t: nowS,
+        level: 'critical',
+        code: 'DEADLOCK',
+        text: `Safety invariant violation: ${violation}`,
+      });
+    }
+
+    // 8. Emit robot telemetry at 2 Hz (every 0.5s, Spec Section 2)
+    if (nowS - this.lastStateBroadcastT >= 0.5 - 1e-6) {
+      this.lastStateBroadcastT = nowS;
+      for (const r of this.robots.values()) {
+        this.bus.emit(`robot/${r.id}/state`, { ...r });
+      }
+    }
+  }
+
+  private executeScenarioEvent(ev: ScenarioEvent, nowS: number): void {
+    switch (ev.type) {
+      case 'task': {
+        if (!ev.origin || !ev.dest) return;
+        const originNode = this.resolveLocationToNode(ev.origin, 'bed') ?? ev.origin;
+        const destNode = this.resolveLocationToNode(ev.dest, 'dept') ?? ev.dest;
+        const bedId = ev.bedId ?? (this.nodeMap.get(originNode)?.beds?.[0] ?? ev.origin);
+        const res = this.submitTask({
+          type: ev.taskType ?? (ev.priority === 'P0' ? 'surgery' : 'exam'),
+          originNode,
+          destNode,
+          bedId,
+          priority: ev.priority ?? 'P2',
+          clinicalFlags: {
+            escort: ev.clinicalFlags?.escort ?? false,
+            oxygen: ev.clinicalFlags?.oxygen ?? false,
+            isolation: ev.clinicalFlags?.isolation ?? false,
+            infusionPump: ev.clinicalFlags?.infusionPump ?? false,
+          },
+          createdBy: 'NURSE-AUTO',
+          source: 'scenario',
+          autoConfirmAfterS: ev.autoConfirmAfterS ?? 25,
+        });
+        if (res.ok) {
+          this.automatedUiCue = {
+            target: 'new_order',
+            label: `Auto-order ${res.taskId} (${ev.priority ?? 'P2'})`,
+            untilT: nowS + 3,
+          };
+        }
+        break;
+      }
+      case 'crowd_surge': {
+        if (ev.zone) {
+          this.crowd.injectSurge(ev.zone, ev.rho ?? 0.9, ev.durationS ?? 300, nowS);
+        }
+        break;
+      }
+      case 'elevator_queue': {
+        if (ev.elevatorId && ev.floor) {
+          this.elevators.injectQueue(ev.elevatorId, ev.floor, ev.extraBeds ?? 0, ev.extraPeople ?? 0);
+        }
+        break;
+      }
+      case 'close_edge': {
+        if (ev.edgeId) {
+          this.command({ type: 'CLOSE_EDGE', edgeId: ev.edgeId, closed: ev.closed ?? true });
+        }
+        break;
+      }
+      case 'robot_estop': {
+        if (ev.robotId) {
+          this.command({ type: 'ROBOT_ESTOP', robotId: ev.robotId, durationS: ev.durationS ?? 60 });
+        }
+        break;
+      }
+      case 'camera': {
+        if (ev.preset && this.onCameraPreset) {
+          this.onCameraPreset(ev.preset);
+        }
+        break;
+      }
+    }
+  }
+
+  private resolveLocationToNode(nameOrId: string, preferredType?: 'bed' | 'dept'): string | undefined {
+    if (this.nodeMap.has(nameOrId)) return nameOrId;
+    for (const n of this.map.nodes) {
+      if (n.beds?.includes(nameOrId)) return n.id;
+      if (n.dept === nameOrId) return n.id;
+    }
+    if (preferredType) {
+      const n = this.map.nodes.find((x) => x.type === preferredType && x.label?.includes(nameOrId));
+      if (n) return n.id;
+    }
+    return undefined;
+  }
+
+  private spawnBackgroundTask(): void {
+    const bedNodes = this.map.nodes.filter((n) => n.type === 'bed' && !n.closed);
+    const deptNodes = this.map.nodes.filter((n) => n.type === 'dept' && !n.closed);
+    if (bedNodes.length === 0 || deptNodes.length === 0) return;
+    const activeBeds = new Set(
+      this.tasks
+        .getAllTasks()
+        .filter((t) => !['DONE', 'CANCELLED', 'REJECTED', 'FAILED', 'MANUAL'].includes(t.status))
+        .map((t) => t.bedId)
+    );
+    const candidates: { nodeId: string; bedId: string }[] = [];
+    for (const bn of bedNodes) {
+      for (const bid of bn.beds ?? [bn.id]) {
+        if (!activeBeds.has(bid)) candidates.push({ nodeId: bn.id, bedId: bid });
+      }
+    }
+    if (candidates.length === 0) return;
+    const picked = this.rng.pick(candidates);
+    const dest = this.rng.pick(deptNodes);
+    const priority = this.rng.pick(['P1', 'P2', 'P2', 'P3', 'P3', 'P3'] as Priority[]);
+    this.submitTask({
+      type: priority === 'P1' ? 'surgery' : priority === 'P2' ? 'exam' : 'transfer',
+      originNode: picked.nodeId,
+      destNode: dest.id,
+      bedId: picked.bedId,
+      priority,
+      clinicalFlags: {
+        escort: this.rng.next() < 0.25,
+        oxygen: this.rng.next() < 0.2,
+        isolation: this.rng.next() < 0.1,
+        infusionPump: this.rng.next() < 0.15,
+      },
+      createdBy: 'WARD-AUTO',
+      source: 'random',
+      autoConfirmAfterS: this.rng.int(15, 35),
+    });
+  }
+
+  private runDispatchCycle(): void {
+    const nowS = this.clock.simTimeS;
+    const queued = this.tasks.getQueuedOrdered(nowS);
+    if (queued.length === 0) return;
+
+    // Available robots: IDLE, RETURNING, and un-docked TO_PICKUP (not inside elevator)
+    const candidates = Array.from(this.robots.values()).filter((r) => {
+      if (r.battery < this.params.minBatteryDispatch) return false;
+      if (r.floor === 'IN_ELEVATOR' || r.waitingReason === 'elevator') return false;
+      if (r.state === 'IDLE' || r.state === 'RETURNING') return true;
+      if (this.mode === 'smart' && r.state === 'TO_PICKUP' && r.taskId) {
+        const curT = this.tasks.getTask(r.taskId);
+        if (curT && curT.priority !== 'P0') return true;
+      }
+      return false;
+    });
+
+    if (candidates.length === 0) return;
+
+    if (this.mode === 'baseline') {
+      this.runBaselineDispatch(queued, candidates);
+      return;
+    }
+
+    // Smart Mode: Hungarian Assignment over top M queued tasks (Spec 6.1, 6.3)
+    const idleCount = candidates.filter((r) => r.state === 'IDLE' || r.state === 'RETURNING').length;
+    const batchSize = Math.min(queued.length, Math.max(idleCount, candidates.length));
+    const batchTasks = queued.slice(0, batchSize);
+    const crowdRho = this.crowd.getRhoByZone();
+    const elevWaits = this.elevators.getAllPredictedWaits();
+
+    const etaMinMatrix: number[][] = [];
+    const eligibilityMatrix: boolean[][] = [];
+
+    for (const r of candidates) {
+      const rowEta: number[] = [];
+      const rowElig: boolean[] = [];
+      for (const t of batchTasks) {
+        const isoOk = !t.clinicalFlags.isolation || r.isolationCapable;
+        if (!isoOk) {
+          rowEta.push(Infinity);
+          rowElig.push(false);
+          continue;
+        }
+        const pathRes = findPath(this.map, r.nodeId, t.originNode, {
+          params: this.params,
+          algorithm: 'astar',
+          loaded: false,
+          isolation: t.clinicalFlags.isolation,
+          crowdRhoByZone: crowdRho,
+          elevatorWaitMinByIdAndFloor: elevWaits,
+          blockedEdges: this.blockedEdges,
+        });
+        rowEta.push(pathRes.found ? pathRes.totalCost / 60 : Infinity);
+        rowElig.push(pathRes.found);
+      }
+      etaMinMatrix.push(rowEta);
+      eligibilityMatrix.push(rowElig);
+    }
+
+    const taskScores = batchTasks.map((t) => t.dynamicScore ?? this.params.baseScores[t.priority]);
+    const robotBatteries = candidates.map((r) => r.battery);
+    const reassignFlags = candidates.map((r) => r.state === 'TO_PICKUP');
+    const costMatrix = buildAssignmentCostMatrix(
+      etaMinMatrix,
+      taskScores,
+      robotBatteries,
+      reassignFlags,
+      eligibilityMatrix,
+      this.params
+    );
+
+    const { pairs } = hungarianAssign(costMatrix);
+
+    // Process assigned pairs in task priority order (for ST-A* reservation ordering)
+    const assignedPairs = pairs
+      .filter(([ri, ti]) => costMatrix[ri][ti] < this.params.disqualifyCost * 0.5)
+      .sort((a, b) => (batchTasks[b[1]].dynamicScore ?? 0) - (batchTasks[a[1]].dynamicScore ?? 0));
+
+    for (const [ri, ti] of assignedPairs) {
+      const r = candidates[ri];
+      const t = batchTasks[ti];
+      // Skip if r is already heading to t
+      if (r.taskId === t.taskId && r.state === 'TO_PICKUP') continue;
+
+      const reasons: string[] = [];
+      const etaMin = Math.round(etaMinMatrix[ri][ti] * 10) / 10;
+      reasons.push(`${r.id} optimal via Hungarian C_ij (${etaMin} min to ${t.originLabel})`);
+      if (r.state === 'TO_PICKUP' && r.taskId) {
+        const oldT = this.tasks.getTask(r.taskId);
+        if (oldT) {
+          reasons.push(`Reassigned ${r.id} from lower-score ${oldT.taskId} back to queue`);
+          this.tasks.transition(oldT.taskId, 'QUEUED', nowS, `Reassigned ${r.id} to higher-score ${t.taskId}`);
+          oldT.robotId = undefined;
+          oldT.routeId = undefined;
+        }
+      }
+
+      const decisionCostTable: Decision['costTable'] = {
+        robots: candidates.map((c) => c.id),
+        tasks: batchTasks.map((bt) => bt.taskId),
+        matrix: costMatrix,
+        etaMatrixMin: etaMinMatrix.map((row) => row.map((v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : 999))),
+        chosenPairs: assignedPairs,
+      };
+
+      this.assignTaskToRobot(t, r, reasons, false, decisionCostTable);
+    }
+  }
+
+  private runBaselineDispatch(queued: Task[], candidates: Robot[]): void {
+    // Baseline: FIFO (P0 still prioritized), greedy nearest idle robot, Dijkstra distance only
+    const ordered = [...queued].sort((a, b) => {
+      if (a.priority === 'P0' && b.priority !== 'P0') return -1;
+      if (b.priority === 'P0' && a.priority !== 'P0') return 1;
+      return a.seq - b.seq;
+    });
+    const avail = new Set(candidates.filter((r) => r.state === 'IDLE' || r.state === 'RETURNING'));
+
+    for (const t of ordered) {
+      if (avail.size === 0) break;
+      let bestRobot: Robot | undefined;
+      let bestCost = Infinity;
+      for (const r of avail) {
+        if (t.clinicalFlags.isolation && !r.isolationCapable) continue;
+        const p = findPath(this.map, r.nodeId, t.originNode, {
+          params: this.params,
+          algorithm: 'dijkstra',
+          loaded: false,
+          ignoreCrowd: true,
+          ignoreTurns: true,
+          ignoreComfort: true,
+          blockedEdges: this.blockedEdges,
+        });
+        if (p.found && p.totalCost < bestCost) {
+          bestCost = p.totalCost;
+          bestRobot = r;
+        }
+      }
+      if (bestRobot) {
+        avail.delete(bestRobot);
+        this.assignTaskToRobot(t, bestRobot, [`Baseline greedy nearest ${bestRobot.id} (${Math.round(bestCost)}s)`], false);
+      }
+    }
+  }
+
+  private handleEmergencyPreemption(p0Task: Task): void {
+    const nowS = this.clock.simTimeS;
+    // Candidate robots: IDLE, RETURNING, or TO_PICKUP (not yet docked and not in elevator)
+    const candidates = Array.from(this.robots.values()).filter(
+      (r) =>
+        r.battery >= 15 &&
+        r.floor !== 'IN_ELEVATOR' &&
+        (!p0Task.clinicalFlags.isolation || r.isolationCapable) &&
+        (r.state === 'IDLE' || r.state === 'RETURNING' || r.state === 'TO_PICKUP')
+    );
+    if (candidates.length === 0) return;
+
+    const crowdRho = this.crowd.getRhoByZone();
+    const elevWaits = this.elevators.getAllPredictedWaits();
+    let bestR: Robot | undefined;
+    let bestEta = Infinity;
+
+    for (const r of candidates) {
+      const p = findPath(this.map, r.nodeId, p0Task.originNode, {
+        params: this.params,
+        algorithm: this.mode === 'smart' ? 'astar' : 'dijkstra',
+        loaded: false,
+        isolation: p0Task.clinicalFlags.isolation,
+        crowdRhoByZone: crowdRho,
+        elevatorWaitMinByIdAndFloor: elevWaits,
+        blockedEdges: this.blockedEdges,
+      });
+      if (p.found && p.totalCost < bestEta) {
+        bestEta = p.totalCost;
+        bestR = r;
+      }
+    }
+    if (!bestR) return;
+
+    const reasons: string[] = [
+      `P0 Emergency Preemption: ${bestR.id} dispatched immediately (${Math.round(bestEta)}s ETA)`,
+    ];
+
+    if (bestR.taskId) {
+      const oldTask = this.tasks.getTask(bestR.taskId);
+      if (oldTask && oldTask.status === 'TO_PICKUP') {
+        this.tasks.transition(oldTask.taskId, 'QUEUED', nowS, `Preempted by P0 ${p0Task.taskId}`);
+        oldTask.robotId = undefined;
+        oldTask.routeId = undefined;
+        reasons.push(`Returned ${oldTask.taskId} (${oldTask.priority}) to queue preserving score`);
+      }
+    }
+
+    // Clear P0 robot's old reservations & reserve P0 first in ST-A*
+    this.reservations.clearRobot(bestR.id);
+    this.assignTaskToRobot(p0Task, bestR, reasons, true);
+
+    // Revoke un-entered conflicting reservations from lower-priority robots (Spec 6.10)
+    if (this.mode === 'smart') {
+      const p0Floor = bestR.floor;
+      for (const other of this.robots.values()) {
+        if (other.id === bestR.id || !other.route || !other.taskId) continue;
+        const ot = this.tasks.getTask(other.taskId);
+        if (!ot || ot.priority === 'P0') continue;
+        if (other.floor === p0Floor && !other.edgeId) {
+          this.reservations.clearRobot(other.id);
+          this.applySpaceTimeForCurrentFloor(other, ot);
+        }
+      }
+    }
+  }
+
+  private assignTaskToRobot(
+    task: Task,
+    robot: Robot,
+    reasons: string[],
+    isPreemption: boolean,
+    costTable?: Decision['costTable']
+  ): void {
+    const nowS = this.clock.simTimeS;
+    this.retreatModeRobots.delete(robot.id);
+    task.robotId = robot.id;
+    if (task.status === 'QUEUED') {
+      this.tasks.transition(task.taskId, 'ASSIGNED', nowS, `Assigned to ${robot.id}`);
+    }
+    if (task.status === 'ASSIGNED') {
+      this.tasks.transition(task.taskId, 'TO_PICKUP', nowS, `${robot.id} heading to ${task.originLabel}`);
+    }
+    robot.taskId = task.taskId;
+    robot.state = 'TO_PICKUP';
+
+    const route = this.planRobotLegToGoal(robot, task.originNode, false, task);
+    if (route) {
+      reasons.push(route.explain);
+    }
+
+    const decision: Decision = {
+      t: nowS,
+      taskId: task.taskId,
+      robotId: robot.id,
+      costTable,
+      chosenRoute: route?.legs.map((l) => l.to).join(' -> ') ?? task.originNode,
+      reasons,
+      isPreemption,
+    };
+    this.decisions.unshift(decision);
+    if (this.decisions.length > 80) this.decisions.pop();
+    this.bus.emit('dispatch/decision', decision);
+  }
+
+  private planRobotLegToGoal(robot: Robot, goalNodeId: string, loaded: boolean, task?: Task): Route | undefined {
+    if (!robot.edgeId && robot.floor !== 'IN_ELEVATOR') {
+      this.traffic.releaseAll(robot.id);
+      this.traffic.claimInitialNode(robot.id, robot.nodeId);
+    }
+    const startNodeId = robot.edgeId && robot.toNode ? robot.toNode : robot.nodeId;
+    const routeId = `R-${String(++this.routeSeq).padStart(4, '0')}`;
+    const isBaseline = this.mode === 'baseline';
+    const isolation = task?.clinicalFlags.isolation ?? false;
+
+    const { primary, route } = buildRouteWithAlternatives(
+      this.map,
+      routeId,
+      task?.taskId ?? 'IDLE',
+      robot.id,
+      startNodeId,
+      goalNodeId,
+      {
+        params: this.params,
+        algorithm: isBaseline ? 'dijkstra' : 'astar',
+        loaded,
+        isolation,
+        crowdRhoByZone: this.crowd.getRhoByZone(),
+        elevatorWaitMinByIdAndFloor: isBaseline ? undefined : this.elevators.getAllPredictedWaits(),
+        ignoreCrowd: isBaseline,
+        ignoreTurns: isBaseline,
+        ignoreComfort: isBaseline,
+        blockedEdges: this.blockedEdges,
+      }
+    );
+
+    if (!primary.found || !route) return undefined;
+
+    if (robot.edgeId && robot.fromNode && robot.toNode) {
+      // Preserve in-progress edge as legs[0] so arriving at toNode increments routeLegIndex to 1
+      route.legs.unshift({
+        from: robot.fromNode,
+        to: robot.toNode,
+        edgeId: robot.edgeId,
+        actionAtEnd: 'straight',
+        etaS: 2,
+      });
+    }
+
+    robot.route = route;
+    robot.routeLegIndex = 0;
+    if (task) {
+      task.routeId = route.routeId;
+      if (loaded) task.predictedEtaS = route.totalEtaS;
+    }
+
+    if (!isBaseline) {
+      this.applySpaceTimeForCurrentFloor(robot, task);
+    }
+
+    this.bus.emit(`robot/${robot.id}/route`, route);
+    return route;
+  }
+
+  private applySpaceTimeForCurrentFloor(robot: Robot, task?: Task): void {
+    if (!robot.route) return;
+    const legs = robot.route.legs;
+    const idx = robot.edgeId ? robot.routeLegIndex + 1 : robot.routeLegIndex;
+    if (idx >= legs.length) return;
+
+    // Find contiguous floor segment up to next elevator leg or final goal
+    let endIdx = idx;
+    while (endIdx < legs.length && !legs[endIdx].elevatorId) {
+      endIdx++;
+    }
+    if (endIdx === idx) return;
+
+    const floorStart = legs[idx].from;
+    const floorGoal = legs[endIdx - 1].to;
+    const loaded = robot.state === 'TRANSIT';
+    const nowSlot = Math.floor(this.clock.simTimeS);
+
+    this.reservations.clearRobot(robot.id);
+    const stPath = spaceTimeAStar(this.map, floorStart, floorGoal, this.reservations, {
+      t0: nowSlot,
+      horizonS: this.params.stHorizonS,
+      holdSlots: this.params.goalHoldSlots,
+      loaded,
+      params: this.params,
+      crowdRhoByZone: this.crowd.getRhoByZone(),
+      blockedEdges: this.blockedEdges,
+      ignoreRobot: robot.id,
+    });
+
+    if (stPath && stPath.length >= 2) {
+      reservePath(stPath, robot.id, task?.priority ?? 'P3', this.reservations, this.params.goalHoldSlots);
+      // Rebuild floor legs from ST-A* path (splitting consecutive non-wait hops)
+      const newFloorLegs: RouteLeg[] = [];
+      let cumBase = idx > 0 ? legs[idx - 1].etaS : 0;
+      for (let i = 0; i < stPath.length - 1; i++) {
+        const a = stPath[i];
+        const b = stPath[i + 1];
+        if (a.node === b.node) continue; // wait slot handled via tStart on next moving leg
+        const edge = this.findEdgeBetween(a.node, b.node);
+        if (!edge) continue;
+        const dur = Math.max(1, b.t - a.t);
+        cumBase += dur;
+        newFloorLegs.push({
+          from: a.node,
+          to: b.node,
+          edgeId: edge.id,
+          actionAtEnd: 'straight',
+          etaS: cumBase,
+          tStart: a.t,
+          tEnd: b.t,
+        });
+      }
+      if (newFloorLegs.length > 0) {
+        const tail = legs.slice(endIdx);
+        // Preserve elevator action at end of floor segment if tail starts with elevator
+        if (tail.length > 0 && tail[0].elevatorId) {
+          newFloorLegs[newFloorLegs.length - 1].actionAtEnd = `elevator_${tail[0].elevatorId}`;
+        } else {
+          newFloorLegs[newFloorLegs.length - 1].actionAtEnd = 'stop';
+        }
+        robot.route.legs = [...legs.slice(0, idx), ...newFloorLegs, ...tail];
+        robot.route.usedSpaceTime = true;
+      }
+    }
+  }
+
+  private findEdgeBetween(a: string, b: string): MapEdge | undefined {
+    for (const e of this.map.edges) {
+      if ((e.a === a && e.b === b) || (!e.oneWay && e.a === b && e.b === a)) {
+        return e;
+      }
+    }
+    return undefined;
+  }
+
+  private runDeadlockResolution(nowS: number): void {
+    const robotNodes: Record<string, string> = {};
+    const robotPriorities: Record<string, Priority> = {};
+    const robotBusyMoving: Record<string, boolean> = {};
+    for (const r of this.robots.values()) {
+      robotNodes[r.id] = r.nodeId;
+      robotPriorities[r.id] = (r.taskId ? this.tasks.getTask(r.taskId)?.priority : undefined) ?? 'P4';
+      robotBusyMoving[r.id] = Boolean(r.edgeId) || r.state === 'DOCKING' || r.state === 'UNDOCKING';
+    }
+
+    const ev = this.traffic.detectAndResolveDeadlock(
+      nowS,
+      robotNodes,
+      robotPriorities,
+      robotBusyMoving,
+      (yielderId, retreatToNode, viaEdgeId) => {
+        const yr = this.robots.get(yielderId);
+        if (!yr) return;
+        // Prepend a temporary retreat leg + replan after reaching retreatToNode
+        const retreatLeg: RouteLeg = {
+          from: yr.nodeId,
+          to: retreatToNode,
+          edgeId: viaEdgeId,
+          actionAtEnd: 'stop',
+          etaS: 5,
+        };
+        yr.route = {
+          routeId: `YIELD-${++this.routeSeq}`,
+          taskId: yr.taskId ?? 'YIELD',
+          robot: yr.id,
+          legs: [retreatLeg],
+          totalEtaS: 5,
+          explain: `Yielded to ${retreatToNode} to resolve Wait-For cycle`,
+          alternatives: [],
+        };
+        yr.routeLegIndex = 0;
+        this.retreatModeRobots.add(yr.id);
+        this.bus.emit(`robot/${yr.id}/event`, { t: nowS, event: 'YIELD', node: retreatToNode });
+      }
+    );
+
+    if (ev && !ev.resolved) {
+      this.emitAlert({
+        t: nowS,
+        level: 'critical',
+        code: 'DEADLOCK',
+        text: `Deadlock cycle [${ev.cycle.join(' -> ')}] could not auto-resolve; operator intervention needed`,
+      });
+    }
+  }
+
+  private stepRobots(dtS: number, nowS: number): void {
+    const crowdRho = this.crowd.getRhoByZone();
+
+    for (const r of this.robots.values()) {
+      if (r.state === 'OFFLINE') continue;
+
+      if (r.state === 'ESTOP') {
+        if (r.estopUntil !== undefined && nowS >= r.estopUntil) {
+          r.estopUntil = undefined;
+          r.state = r.taskId ? (this.tasks.getTask(r.taskId)?.status === 'IN_TRANSIT' ? 'TRANSIT' : 'TO_PICKUP') : 'IDLE';
+        }
+        continue;
+      }
+
+      if (r.stuckSimulated) {
+        r.speed = 0;
+        continue;
+      }
+
+      // Disinfection stay (Spec 6.2)
+      if (r.state === 'DISINFECTING') {
+        if (r.disinfectUntil !== undefined && nowS >= r.disinfectUntil) {
+          r.disinfectUntil = undefined;
+          this.pendingDisinfect.delete(r.id);
+          r.state = 'IDLE';
+        }
+        continue;
+      }
+
+      // Charging
+      if (r.state === 'CHARGING') {
+        r.battery = Math.min(100, r.battery + (this.params.batteryChargePerMin / 60) * dtS);
+        if (r.battery >= 95) {
+          r.state = 'IDLE';
+        }
+        continue;
+      }
+
+      const task = r.taskId ? this.tasks.getTask(r.taskId) : undefined;
+      if (task?.status === 'PAUSED') {
+        r.speed = 0;
+        continue;
+      }
+
+      // DOCKING 7-step progress (56s total, Spec 6.9)
+      if (r.state === 'DOCKING' && task) {
+        task.dockingProgressS = (task.dockingProgressS ?? 0) + dtS;
+        let acc = 0;
+        let stepIdx = 6;
+        for (let s = 0; s < this.params.dockingStepDurationsS.length; s++) {
+          acc += this.params.dockingStepDurationsS[s];
+          if (task.dockingProgressS < acc) {
+            stepIdx = s;
+            break;
+          }
+        }
+        task.dockingStep = stepIdx;
+        if (stepIdx >= 2) {
+          r.extended = true;
+          r.clampProgress = Math.min(1, r.clampProgress + dtS / 3);
+        }
+        if (task.dockingProgressS >= acc) {
+          r.extended = true;
+          r.clampProgress = 1;
+          r.state = 'READY';
+          this.tasks.transition(task.taskId, 'READY', nowS, 'Docking self-check passed');
+          this.bus.emit(`robot/${r.id}/event`, { t: nowS, event: 'DOCKED', taskId: task.taskId });
+        }
+        continue;
+      }
+
+      // READY: waiting nurse confirmation (or autoConfirm for scenario/random)
+      if (r.state === 'READY' && task) {
+        if (task.source !== 'nurse') {
+          const autoWait = task.autoConfirmAfterS ?? 20;
+          const readyEntry = task.timeline.find((tl) => tl.event === 'READY');
+          if (readyEntry && nowS - readyEntry.t >= autoWait) {
+            task.brakeReleased = true;
+            task.escortArrived = true;
+            this.automatedUiCue = {
+              target: 'confirm_depart',
+              label: `Auto-confirm departure: ${task.taskId}`,
+              untilT: nowS + 2.5,
+            };
+            this.command({ type: 'CONFIRM_DEPART', taskId: task.taskId });
+          }
+        }
+        continue;
+      }
+
+      // ARRIVED: waiting receiver confirmation (auto-confirm for scenario/random after 8s)
+      if (task?.status === 'ARRIVED') {
+        if (task.source !== 'nurse') {
+          const arrivedAt = this.arrivedAutoHandoverAt.get(task.taskId) ?? nowS;
+          if (!this.arrivedAutoHandoverAt.has(task.taskId)) {
+            this.arrivedAutoHandoverAt.set(task.taskId, nowS);
+          }
+          if (nowS - arrivedAt >= 8) {
+            this.automatedUiCue = {
+              target: 'confirm_handover',
+              label: `Auto-handover: ${task.taskId}`,
+              untilT: nowS + 2.5,
+            };
+            this.command({ type: 'CONFIRM_HANDOVER', taskId: task.taskId });
+          }
+        }
+        continue;
+      }
+
+      // UNDOCKING 30s
+      if (r.state === 'UNDOCKING' && task) {
+        task.undockingProgressS = (task.undockingProgressS ?? 0) + dtS;
+        r.clampProgress = Math.max(0, 1 - task.undockingProgressS / 3);
+        if (task.undockingProgressS >= this.params.undockingDurationS) {
+          r.extended = false;
+          r.clampProgress = 0;
+          this.tasks.transition(task.taskId, 'DONE', nowS, 'Undocked and archived');
+          const wasIso = task.clinicalFlags.isolation;
+          r.taskId = undefined;
+          r.route = undefined;
+          r.routeLegIndex = 0;
+          if (wasIso) {
+            this.pendingDisinfect.add(r.id);
+            const disNode = this.map.nodes.find((n) => n.id.includes('DISINFECT')) ?? this.map.nodes.find((n) => n.type === 'standby');
+            if (disNode) {
+              r.state = 'RETURNING';
+              this.planRobotLegToGoal(r, disNode.id, false);
+            } else {
+              r.state = 'IDLE';
+            }
+          } else if (r.battery < this.params.minBatteryDispatch) {
+            this.sendRobotToNearestType(r, 'charge');
+          } else {
+            this.sendRobotToNearestType(r, 'standby');
+          }
+        }
+        continue;
+      }
+
+      // Movement along route
+      if (r.floor === 'IN_ELEVATOR') {
+        if (task) task.waitElevatorS += dtS;
+        continue;
+      }
+      if (r.waitingReason === 'elevator') {
+        if (task) task.waitElevatorS += dtS;
+        continue;
+      }
+
+      const loaded = r.state === 'TRANSIT';
+      if (loaded) r.loadedTimeS += dtS;
+      if (r.state !== 'IDLE') r.totalActiveTimeS += dtS;
+
+      // Battery drain
+      const drainPerS = (loaded ? this.params.batteryDrainLoadedPerMin : this.params.batteryDrainEmptyPerMin) / 60;
+      if (r.edgeId) r.battery = Math.max(0, r.battery - drainPerS * dtS);
+
+      if (!r.route || r.routeLegIndex >= r.route.legs.length) {
+        if (this.retreatModeRobots.has(r.id)) {
+          this.retreatModeRobots.delete(r.id);
+          if (task) {
+            const tgt = task.status === 'IN_TRANSIT' ? task.destNode : task.originNode;
+            this.planRobotLegToGoal(r, tgt, task.status === 'IN_TRANSIT', task);
+          } else {
+            this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
+          }
+        } else if (r.state === 'RETURNING') {
+          const curN = this.nodeMap.get(r.nodeId);
+          if (this.pendingDisinfect.has(r.id)) {
+            r.state = 'DISINFECTING';
+            r.disinfectUntil = nowS + this.params.disinfectionDurationS;
+          } else if (curN?.type === 'charge' && r.battery < 90) {
+            r.state = 'CHARGING';
+          } else if (curN?.type === 'standby' || curN?.type === 'charge') {
+            r.state = 'IDLE';
+          } else {
+            this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
+          }
+        } else if (r.state === 'IDLE') {
+          const curN = this.nodeMap.get(r.nodeId);
+          if (curN && curN.type !== 'standby' && curN.type !== 'charge') {
+            this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
+          }
+        }
+        continue;
+      }
+
+      const leg = r.route.legs[r.routeLegIndex];
+
+      // Traverse currently held edge
+      if (r.edgeId && r.fromNode && r.toNode && r.edgeLengthMm !== undefined) {
+        const edge = this.edgeMap.get(r.edgeId)!;
+        const fromN = this.nodeMap.get(r.fromNode)!;
+        const toN = this.nodeMap.get(r.toNode)!;
+        const rho = edge.cameraZone ? (crowdRho[edge.cameraZone] ?? 0) : 0;
+
+        let targetSpeed = loaded
+          ? Math.min(this.params.speedLoaded, edge.speedLimit, edge.singleLane ? this.params.speedSingleLaneLoaded : this.params.speedLoaded)
+          : Math.min(this.params.speedEmpty, edge.speedLimit);
+        // Crowd slowdown
+        targetSpeed = targetSpeed / (1 + 0.4 * rho);
+
+        // Dual-lane headway (Spec 6.6: 3m headway)
+        let headwayHold = false;
+        if (!edge.singleLane) {
+          for (const other of this.robots.values()) {
+            if (other.id === r.id) continue;
+            if (other.edgeId === r.edgeId && other.fromNode === r.fromNode && (other.distOnEdge ?? 0) > (r.distOnEdge ?? 0)) {
+              const gap = (other.distOnEdge ?? 0) - (r.distOnEdge ?? 0);
+              if (gap < this.params.dualLaneHeadwayMm) {
+                headwayHold = true;
+                break;
+              }
+            }
+          }
+        }
+
+        if (headwayHold) {
+          r.speed = 0;
+        } else {
+          r.speed = Math.round(targetSpeed * 100) / 100;
+          const deltaMm = targetSpeed * 1000 * dtS;
+          const prevDist = r.distOnEdge ?? 0;
+          const nextDist = Math.min(r.edgeLengthMm, prevDist + deltaMm);
+          r.distOnEdge = nextDist;
+
+          // Release origin node once safely inside edge
+          if (prevDist === 0 && nextDist > 0) {
+            this.traffic.releaseNode(r.id, r.fromNode);
+          }
+
+          if (loaded) r.loadedDistanceMm += nextDist - prevDist;
+          else r.emptyDistanceMm += nextDist - prevDist;
+
+          const frac = r.edgeLengthMm > 0 ? nextDist / r.edgeLengthMm : 1;
+          r.x = fromN.x + (toN.x - fromN.x) * frac;
+          r.y = fromN.y + (toN.y - fromN.y) * frac;
+          r.headingDeg = (Math.atan2(toN.y - fromN.y, toN.x - fromN.x) * 180) / Math.PI;
+
+          if (nextDist >= r.edgeLengthMm - 1e-3) {
+            // Arrived at toNode
+            r.nodeId = toN.id;
+            r.x = toN.x;
+            r.y = toN.y;
+            r.speed = 0;
+            this.traffic.releaseEdge(r.id, r.edgeId);
+            r.edgeId = undefined;
+            r.fromNode = undefined;
+            r.toNode = undefined;
+            r.distOnEdge = undefined;
+            r.edgeLengthMm = undefined;
+
+            if (loaded && task) {
+              if (leg.actionAtEnd === 'turn_left' || leg.actionAtEnd === 'turn_right') {
+                task.turnsWhileLoaded++;
+              }
+              if (edge.threshold > 0) {
+                task.thresholdsWhileLoaded += edge.threshold;
+              }
+            }
+            this.waitTimerByRobot.delete(r.id);
+            r.routeLegIndex++;
+
+            // Reached end of route?
+            if (r.routeLegIndex >= r.route.legs.length) {
+              this.onRouteCompleted(r, task, nowS);
+            }
+          }
+        }
+      } else {
+        // At node r.nodeId: prepare next leg
+        if (leg.elevatorId) {
+          const toN = this.nodeMap.get(leg.to)!;
+          r.waitingReason = 'elevator';
+          r.elevatorId = leg.elevatorId;
+          r.elevatorTargetFloor = toN.floor;
+          const pred = this.elevators.enqueueRobot(leg.elevatorId, r.floor, r.id, task?.priority ?? 'P3', nowS);
+          r.elevatorPredictedWaitMin = pred;
+          if (task) task.subStatus = 'waitElevator';
+        } else if (leg.edgeId) {
+          // Request TrafficManager segment permit
+          const req = this.traffic.requestSegment(r.id, leg.from, leg.to, leg.edgeId);
+          if (req.granted) {
+            const edge = this.edgeMap.get(leg.edgeId)!;
+            r.edgeId = leg.edgeId;
+            r.fromNode = leg.from;
+            r.toNode = leg.to;
+            r.distOnEdge = 0;
+            r.edgeLengthMm = getEdgeLengthMm(edge, this.nodeMap);
+            r.waitingReason = undefined;
+            r.waitingForRobots = undefined;
+            this.waitTimerByRobot.delete(r.id);
+            if (task) task.subStatus = 'moving';
+          } else {
+            r.speed = 0;
+            r.waitingReason = 'segment';
+            r.waitingForRobots = req.blockers;
+            if (task) {
+              task.subStatus = 'waitSegment';
+              task.waitSegmentS += dtS;
+            }
+            const waited = (this.waitTimerByRobot.get(r.id) ?? 0) + dtS;
+            this.waitTimerByRobot.set(r.id, waited);
+
+            // Replan if lag exceeds threshold in smart mode (Spec 6.1, 6.6)
+            if (waited >= this.params.replanLagThresholdS && r.replanCount < 5) {
+              this.waitTimerByRobot.set(r.id, 0);
+              r.replanCount++;
+              // If stuck waiting on a blocker at next node, temporarily block that edge or yield to retreat bay
+              if (this.mode === 'smart') {
+                const targetGoal = task ? (task.status === 'IN_TRANSIT' ? task.destNode : task.originNode) : r.route.legs[r.route.legs.length - 1].to;
+                const tempBlocked = new Set(this.blockedEdges);
+                if (leg.edgeId) tempBlocked.add(leg.edgeId);
+                const alt = findPath(this.map, r.nodeId, targetGoal, {
+                  params: this.params,
+                  algorithm: 'astar',
+                  loaded,
+                  isolation: task?.clinicalFlags.isolation,
+                  crowdRhoByZone: this.crowd.getRhoByZone(),
+                  elevatorWaitMinByIdAndFloor: this.elevators.getAllPredictedWaits(),
+                  blockedEdges: tempBlocked,
+                });
+                if (alt.found) {
+                  this.planRobotLegToGoal(r, targetGoal, loaded, task);
+                  continue;
+                }
+              }
+              const retreat = this.traffic.findRetreatTarget(r.id, r.nodeId);
+              if (retreat && req.blockers.length > 0) {
+                this.traffic.releaseAll(r.id);
+                this.traffic.claimInitialNode(r.id, r.nodeId);
+                r.route = {
+                  routeId: `YIELD-${++this.routeSeq}`,
+                  taskId: r.taskId ?? 'YIELD',
+                  robot: r.id,
+                  legs: [{ from: r.nodeId, to: retreat.nodeId, edgeId: retreat.edgeId, actionAtEnd: 'stop', etaS: 5 }],
+                  totalEtaS: 5,
+                  explain: `Temporarily yielding to ${retreat.nodeId}`,
+                  alternatives: [],
+                };
+                r.routeLegIndex = 0;
+                this.retreatModeRobots.add(r.id);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private onRouteCompleted(r: Robot, task: Task | undefined, nowS: number): void {
+    if (this.retreatModeRobots.has(r.id)) {
+      this.retreatModeRobots.delete(r.id);
+      if (task) {
+        const tgt = task.status === 'IN_TRANSIT' ? task.destNode : task.originNode;
+        this.planRobotLegToGoal(r, tgt, task.status === 'IN_TRANSIT', task);
+      } else {
+        this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
+      }
+      return;
+    }
+
+    if (r.state === 'TO_PICKUP' && task) {
+      r.state = 'DOCKING';
+      task.dockingStep = 0;
+      task.dockingProgressS = 0;
+      this.tasks.transition(task.taskId, 'DOCKING', nowS, `${robotLabel(r)} arrived at bed & started docking`);
+      this.bus.emit(`robot/${r.id}/event`, { t: nowS, event: 'ARRIVED_BED', taskId: task.taskId });
+    } else if (r.state === 'TRANSIT' && task) {
+      this.tasks.transition(task.taskId, 'ARRIVED', nowS, `Arrived at ${task.destLabel}, awaiting handover`);
+      this.arrivedAutoHandoverAt.set(task.taskId, nowS);
+      this.bus.emit(`robot/${r.id}/event`, { t: nowS, event: 'ARRIVED_DEST', taskId: task.taskId });
+    } else if (r.state === 'RETURNING') {
+      const curN = this.nodeMap.get(r.nodeId);
+      if (this.pendingDisinfect.has(r.id)) {
+        r.state = 'DISINFECTING';
+        r.disinfectUntil = nowS + this.params.disinfectionDurationS;
+      } else if (curN?.type === 'charge' && r.battery < 90) {
+        r.state = 'CHARGING';
+      } else if (curN?.type === 'standby' || curN?.type === 'charge') {
+        this.traffic.releaseAll(r.id);
+        this.traffic.claimInitialNode(r.id, r.nodeId);
+        r.state = 'IDLE';
+      } else {
+        this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
+      }
+    }
+  }
+
+  private sendRobotToNearestType(r: Robot, nodeType: 'standby' | 'charge'): void {
+    const targets = this.map.nodes.filter((n) => n.type === nodeType && !n.closed && !n.id.includes('DISINFECT'));
+    if (targets.length === 0) {
+      r.state = 'IDLE';
+      return;
+    }
+    // Exclude nodes currently occupied OR already targeted by another returning/active robot
+    const occupied = new Set<string>();
+    for (const o of this.robots.values()) {
+      if (o.id === r.id) continue;
+      occupied.add(o.nodeId);
+      const dest = o.route?.legs[o.route.legs.length - 1]?.to;
+      if (dest) occupied.add(dest);
+    }
+    const free = targets.filter((t) => !occupied.has(t.id));
+    const pool = free.length > 0 ? free : targets;
+    let bestTarget = pool[0];
+    let bestDist = Infinity;
+    for (const t of pool) {
+      const d = Math.hypot(t.x - r.x, t.y - r.y) + (t.floor === r.floor ? 0 : 50000);
+      if (d < bestDist) {
+        bestDist = d;
+        bestTarget = t;
+      }
+    }
+    if (bestTarget.id === r.nodeId) {
+      r.state = nodeType === 'charge' ? 'CHARGING' : 'IDLE';
+      return;
+    }
+    r.state = 'RETURNING';
+    this.planRobotLegToGoal(r, bestTarget.id, false);
+  }
+
+  private releaseRobotFromTask(r: Robot): void {
+    this.reservations.clearRobot(r.id);
+    if (!r.edgeId && r.floor !== 'IN_ELEVATOR') {
+      this.traffic.releaseAll(r.id);
+      this.traffic.claimInitialNode(r.id, r.nodeId);
+    }
+    if (r.elevatorId) {
+      this.elevators.dequeueRobot(r.elevatorId, r.floor, r.id);
+      r.elevatorId = undefined;
+      r.elevatorTargetFloor = undefined;
+    }
+    r.taskId = undefined;
+    r.route = undefined;
+    r.routeLegIndex = 0;
+    r.extended = false;
+    r.clampProgress = 0;
+    this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
+  }
+
+  private replanOtherRobots(excludeId: string): void {
+    for (const r of this.robots.values()) {
+      if (r.id === excludeId || !r.taskId) continue;
+      const t = this.tasks.getTask(r.taskId);
+      if (!t || (r.state !== 'TO_PICKUP' && r.state !== 'TRANSIT')) continue;
+      if (r.floor === 'IN_ELEVATOR') continue;
+      const goal = r.state === 'TRANSIT' ? t.destNode : t.originNode;
+      this.planRobotLegToGoal(r, goal, r.state === 'TRANSIT', t);
+    }
+  }
+
+  private emitAlert(input: Omit<Alert, 'id'>): void {
+    const alert: Alert = { id: `AL-${++this.alertSeq}`, ...input };
+    this.alerts.unshift(alert);
+    if (this.alerts.length > 60) this.alerts.pop();
+    this.bus.emit('alert', alert);
+  }
+
+  snapshot(): Snapshot {
+    const nowS = this.clock.simTimeS;
+    const allTasks = this.tasks.getAllTasks();
+    const allRobots = Array.from(this.robots.values()).map((r) => ({ ...r }));
+    const trafficSnap = this.traffic.getSnapshot();
+    const kpi = computeKpis(
+      allTasks,
+      allRobots,
+      nowS,
+      this.elevators.getWaitStats(),
+      this.traffic.getDeadlockCounts(),
+      this.collisionCount
+    );
+
+    return {
+      simTimeS: nowS,
+      clockStr: this.clock.formatClock(true),
+      mode: this.mode,
+      seed: this.seed,
+      scenarioId: this.scenarioId,
+      tasks: allTasks.map((t) => ({ ...t, timeline: [...t.timeline] })),
+      robots: allRobots,
+      elevators: this.elevators.getCars(),
+      reservations: this.reservations.exportList(Math.floor(nowS), Math.floor(nowS) + 60),
+      crowdRhoByZone: this.crowd.getRhoByZone(),
+      crowdPeopleByZone: this.crowd.getPeopleByZone(),
+      decisions: this.decisions.slice(0, 30),
+      alerts: this.alerts.slice(0, 30),
+      traffic: trafficSnap,
+      kpi,
+      params: cloneParams(this.params),
+      map: this.map,
+      automatedUiCue: this.automatedUiCue && nowS <= this.automatedUiCue.untilT ? this.automatedUiCue : undefined,
+    };
+  }
+}
+
+function robotLabel(r: Robot): string {
+  return r.id;
+}

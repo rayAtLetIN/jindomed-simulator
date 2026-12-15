@@ -1,0 +1,25 @@
+{
+  "id": "S3",
+  "title": "Emergency P0 Preemption",
+  "titleZhTw": "P0 緊急搶占與讓路",
+  "titleZhCn": "P0 紧急抢占与让路",
+  "description": "Under busy hospital load, a P0 critical patient order triggers immediate preemption, robot reassignment, and elevator jump.",
+  "seed": 20261218,
+  "startClock": "08:55",
+  "crowdProfile": "morning_peak",
+  "robots": [
+    { "id": "JB-01", "node": "F1-STBY1", "battery": 90, "isolationCapable": true },
+    { "id": "JB-02", "node": "F2-STBY1", "battery": 86, "isolationCapable": false },
+    { "id": "JB-03", "node": "F3-STBY1", "battery": 93, "isolationCapable": false },
+    { "id": "JB-04", "node": "F4-STBY1", "battery": 89, "isolationCapable": false }
+  ],
+  "events": [
+    { "t": 0, "type": "task", "origin": "2A-01", "dest": "CT-1", "priority": "P3", "autoConfirmAfterS": 25 },
+    { "t": 5, "type": "task", "origin": "3A-01", "dest": "US-3F", "priority": "P3", "autoConfirmAfterS": 25 },
+    { "t": 10, "type": "task", "origin": "4A-01", "dest": "MRI-1", "priority": "P2", "autoConfirmAfterS": 25 },
+    { "t": 15, "type": "task", "origin": "1A-01", "dest": "DR-1", "priority": "P3", "autoConfirmAfterS": 25 },
+    { "t": 45, "type": "task", "origin": "2B-01", "dest": "OR-2F", "priority": "P0", "clinicalFlags": { "escort": true, "oxygen": true }, "autoConfirmAfterS": 10 },
+    { "t": 50, "type": "camera", "preset": "follow_p0" }
+  ],
+  "endWhen": "all_done"
+}

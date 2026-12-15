@@ -1,0 +1,22 @@
+{
+  "id": "S2",
+  "title": "Elevator Reroute",
+  "titleZhTw": "電梯排隊預測與改梯",
+  "titleZhCn": "电梯排队预测与改梯",
+  "description": "Elevator A has 4 beds + 6 people queued; Smart Dispatch predicts wait > 7 min and reroutes via Elevator B.",
+  "seed": 20261217,
+  "startClock": "09:15",
+  "crowdProfile": "morning_peak",
+  "robots": [
+    { "id": "JB-01", "node": "F4-STBY1", "battery": 94, "isolationCapable": true },
+    { "id": "JB-02", "node": "F2-STBY1", "battery": 90, "isolationCapable": false },
+    { "id": "JB-03", "node": "F1-STBY1", "battery": 91, "isolationCapable": false }
+  ],
+  "events": [
+    { "t": 0, "type": "elevator_queue", "elevatorId": "L1", "floor": "F4", "extraBeds": 5, "extraPeople": 8 },
+    { "t": 0, "type": "elevator_queue", "elevatorId": "L1", "floor": "F1", "extraBeds": 2, "extraPeople": 4 },
+    { "t": 5, "type": "task", "origin": "4A-03", "dest": "CT-2", "priority": "P2", "autoConfirmAfterS": 15 },
+    { "t": 15, "type": "camera", "preset": "elevator_shaft" }
+  ],
+  "endWhen": "all_done"
+}
