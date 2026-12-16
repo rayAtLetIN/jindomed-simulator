@@ -190,7 +190,7 @@ const SingleRobotMesh: React.FC<SingleRobotMeshProps> = ({
       )}
 
       {/* Floating Info Badge (Robot ID + Task ID + Destination, NO patient name) */}
-      <Html position={[0, (showBed ? 1.55 : 0.95) * S, 0]} distanceFactor={85}>
+      <Html position={[0, (showBed ? 1.55 : 0.95) * S, 0]} distanceFactor={85} zIndexRange={[10, 0]}>
         <div
           onClick={(e) => {
             e.stopPropagation();

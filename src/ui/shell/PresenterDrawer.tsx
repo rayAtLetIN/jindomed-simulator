@@ -38,53 +38,52 @@ export const PresenterDrawer: React.FC = () => {
   };
 
   return (
-    <div className="fixed top-12 right-3 z-40 w-80 max-h-[calc(100vh-4rem)] overflow-y-auto bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl shadow-2xl p-3.5 text-xs space-y-4">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-        <span className="font-bold text-white flex items-center gap-1.5">
-          <Zap className="w-4 h-4 text-amber-400" />
+    <div className="fixed top-16 right-4 z-40 w-80 max-h-[calc(100vh-5rem)] overflow-y-auto jm-glass rounded-2xl p-4 text-sm space-y-4">
+      <div className="flex items-center justify-between border-b border-jm-border pb-2.5">
+        <span className="font-bold text-jm-text flex items-center gap-2">
+          <Zap className="w-4 h-4 text-amber-500" />
           {t(lang, 'topbar.controls')}
         </span>
-        <button onClick={() => setPresenterDrawerOpen(false)} className="text-slate-400 hover:text-white">
+        <button onClick={() => setPresenterDrawerOpen(false)} className="text-jm-textMuted hover:text-jm-text">
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Quick Fault / Scenario Injection */}
       <div className="space-y-2">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted">
           {t(lang, 'console.inject')}
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2 text-xs">
           <button
             onClick={injectP0}
-            className="px-2 py-1.5 rounded bg-rose-600/80 hover:bg-rose-600 text-white font-semibold flex items-center gap-1"
+            className="px-2.5 py-2 rounded-xl bg-jindo-alert hover:opacity-90 text-white font-semibold flex items-center gap-1.5"
           >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            {t(lang, 'console.inject.p0')}
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t(lang, 'console.inject.p0')}</span>
           </button>
           <button
             onClick={() => sendCommand({ type: 'CROWD_SURGE', zoneId: 'F1-Z-STREET', rho: 0.9, durationS: 300 })}
-            className="px-2 py-1.5 rounded bg-amber-600/80 hover:bg-amber-600 text-white font-semibold flex items-center gap-1"
+            className="px-2.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold flex items-center gap-1.5"
           >
-            <Users className="w-3.5 h-3.5" />
-            {t(lang, 'console.inject.crowd')}
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t(lang, 'console.inject.crowd')}</span>
           </button>
           <button
             onClick={() => sendCommand({ type: 'ELEVATOR_QUEUE_OVERRIDE', elevatorId: 'L1', floor: 'F4', extraBeds: 4, extraPeople: 6 })}
-            className="px-2 py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white font-semibold"
+            className="px-2.5 py-2 rounded-xl bg-jindo-blue hover:opacity-90 text-white font-semibold truncate"
           >
             {t(lang, 'console.inject.elevQ')}
           </button>
           <button
             onClick={() => sendCommand({ type: 'CLOSE_EDGE', edgeId: snapshot.map.edges[1]?.id ?? 'F1-E002', closed: true })}
-            className="px-2 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold flex items-center gap-1"
+            className="px-2.5 py-2 rounded-xl bg-jm-pill hover:bg-jm-accentSoft border border-jm-border text-jm-text font-semibold flex items-center gap-1.5"
           >
-            <Ban className="w-3.5 h-3.5 text-rose-400" />
-            {t(lang, 'console.inject.closeEdge')}
+            <Ban className="w-3.5 h-3.5 text-jindo-alert shrink-0" />
+            <span className="truncate">{t(lang, 'console.inject.closeEdge')}</span>
           </button>
           <button
             onClick={() => sendCommand({ type: 'ROBOT_ESTOP', robotId: snapshot.robots[0]?.id ?? 'JB-01', durationS: 60 })}
-            className="px-2 py-1.5 rounded bg-red-800/80 hover:bg-red-700 text-white font-semibold"
+            className="px-2.5 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white font-semibold truncate"
           >
             {t(lang, 'console.inject.estop')}
           </button>
@@ -96,19 +95,18 @@ export const PresenterDrawer: React.FC = () => {
                 if (r.state === 'ESTOP') sendCommand({ type: 'ROBOT_CLEAR_ESTOP', robotId: r.id });
               });
             }}
-            className="px-2 py-1.5 rounded bg-emerald-700/80 hover:bg-emerald-600 text-white font-semibold flex items-center gap-1"
+            className="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-1.5"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            {t(lang, 'console.inject.clearAll')}
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t(lang, 'console.inject.clearAll')}</span>
           </button>
         </div>
       </div>
 
-      {/* Background Tasks Slider (Free Mode) */}
-      <div className="space-y-1 border-t border-slate-800 pt-3">
-        <div className="flex justify-between text-slate-300">
+      <div className="space-y-1.5 border-t border-jm-border pt-3 text-xs">
+        <div className="flex justify-between text-jm-textSub font-medium">
           <span>Background Orders / hr (Free Mode)</span>
-          <span className="font-mono text-sky-300">{bgRatePerHour}/hr</span>
+          <span className="font-mono font-bold text-jindo-blue">{bgRatePerHour}/hr</span>
         </div>
         <input
           type="range"
@@ -117,16 +115,14 @@ export const PresenterDrawer: React.FC = () => {
           step={2}
           value={bgRatePerHour}
           onChange={(e) => setBgRatePerHour(Number(e.target.value))}
-          className="w-full accent-sky-500"
+          className="w-full accent-jindo-blue"
         />
       </div>
 
-      {/* Engine Parameter Sliders (Spec 8) */}
-      <div className="space-y-2.5 border-t border-slate-800 pt-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="space-y-2.5 border-t border-jm-border pt-3 text-xs">
+        <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted">
           Engine Parameters (params.ts)
         </div>
-
         {(
           [
             { key: 'alpha', label: 'Congestion α', min: 0, max: 4, step: 0.1, val: p.alpha },
@@ -138,9 +134,9 @@ export const PresenterDrawer: React.FC = () => {
           ] as const
         ).map((sl) => (
           <div key={sl.key} className="space-y-0.5">
-            <div className="flex justify-between text-slate-300">
+            <div className="flex justify-between text-jm-textSub">
               <span>{sl.label}</span>
-              <span className="font-mono text-emerald-300">{sl.val}</span>
+              <span className="font-mono font-bold text-jindo-blue">{sl.val}</span>
             </div>
             <input
               type="range"
@@ -149,7 +145,7 @@ export const PresenterDrawer: React.FC = () => {
               step={sl.step}
               value={sl.val}
               onChange={(e) => sendCommand({ type: 'UPDATE_PARAMS', patch: { [sl.key]: Number(e.target.value) } })}
-              className="w-full accent-emerald-500"
+              className="w-full accent-jindo-blue"
             />
           </div>
         ))}

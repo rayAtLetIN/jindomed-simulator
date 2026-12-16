@@ -1,8 +1,9 @@
-import React, { Suspense, useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
+import { Eye, Layers as LayersIcon, Camera, ChevronDown, Check } from 'lucide-react';
 import type { Snapshot } from '../../engine/types';
 import {
   useSimStore,
@@ -31,17 +32,17 @@ const CameraRig: React.FC<CameraRigProps> = ({ preset, seq, snapshot, selectedRo
   const { camera } = useThree();
   const animRef = useRef<{ active: boolean; pos: THREE.Vector3; target: THREE.Vector3 }>({
     active: false,
-    pos: new THREE.Vector3(165, 92, 145),
-    target: new THREE.Vector3(...HOSPITAL_CENTER),
+    pos: new THREE.Vector3(165, 86, 148),
+    target: new THREE.Vector3(88, 5, 62),
   });
 
   useEffect(() => {
-    const pos = new THREE.Vector3(165, 92, 145);
-    const target = new THREE.Vector3(...HOSPITAL_CENTER);
+    const pos = new THREE.Vector3(165, 86, 148);
+    const target = new THREE.Vector3(88, 5, 62);
 
     if (preset === 1 || preset === 6) {
-      pos.set(162, 88, 142);
-      target.set(...HOSPITAL_CENTER);
+      pos.set(162, 84, 146);
+      target.set(88, 5, 62);
     } else if (preset === 2) {
       const fy = floorYMeters(focusedFloor, snapshot.map.floors);
       pos.set(HOSPITAL_CENTER[0], fy + 95, HOSPITAL_CENTER[2] + 0.5);
@@ -88,14 +89,30 @@ interface HospitalSceneProps {
   overrideSnapshot?: Snapshot;
   compact?: boolean;
   labelBadge?: string;
+  forceDarkCanvas?: boolean;
 }
 
-export const HospitalScene: React.FC<HospitalSceneProps> = ({ overrideSnapshot, compact, labelBadge }) => {
+export const HospitalScene: React.FC<HospitalSceneProps> = ({
+  overrideSnapshot,
+  compact,
+  labelBadge,
+  forceDarkCanvas,
+}) => {
   const store = useSimStore();
   const snap = overrideSnapshot ?? store.snapshot;
   const lang = store.lang;
+  const isDarkScene = forceDarkCanvas ?? store.theme === 'dark';
+  const [openMenu, setOpenMenu] = useState<'view' | 'layers' | 'camera' | null>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
 
-  // Keyboard shortcuts 1-6 for camera presets
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (hudRef.current && !hudRef.current.contains(e.target as Node)) setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, []);
+
   useEffect(() => {
     if (compact) return;
     const onKey = (e: KeyboardEvent) => {
@@ -108,14 +125,22 @@ export const HospitalScene: React.FC<HospitalSceneProps> = ({ overrideSnapshot, 
     return () => window.removeEventListener('keydown', onKey);
   }, [compact]);
 
+  const activeLayerCount = Object.values(store.layers).filter(Boolean).length;
+
   return (
-    <div className="relative w-full h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 overflow-hidden select-none">
+    <div
+      className={`relative w-full h-full overflow-hidden select-none transition-colors ${
+        isDarkScene
+          ? 'bg-gradient-to-b from-[#061124] via-[#091834] to-[#050d1c]'
+          : 'bg-gradient-to-b from-[#e9f1fb] via-[#dde8f7] to-[#d5e3f5]'
+      }`}
+    >
       <Canvas
         shadows
-        camera={{ position: [162, 88, 142], fov: 42, near: 0.5, far: 1000 }}
+        camera={{ position: [162, 84, 146], fov: 42, near: 0.5, far: 1000 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
-        <ambientLight intensity={0.85} />
+        <ambientLight intensity={isDarkScene ? 0.85 : 1.05} />
         <directionalLight position={[120, 140, 80]} intensity={1.1} castShadow />
         <directionalLight position={[20, 60, 120]} intensity={0.4} color="#93c5fd" />
 
@@ -126,6 +151,7 @@ export const HospitalScene: React.FC<HospitalSceneProps> = ({ overrideSnapshot, 
             focusedFloor={store.focusedFloor}
             sceneStyle={store.sceneStyle}
             showNodes={store.layers.nodes}
+            isDarkScene={isDarkScene}
             onSelectFloor={(f) => {
               store.setFocusedFloor(f);
               if (store.floorMode === 'all') store.setFloorMode('single');
@@ -160,86 +186,149 @@ export const HospitalScene: React.FC<HospitalSceneProps> = ({ overrideSnapshot, 
         />
       </Canvas>
 
-      {/* Top-Left Header / Badge */}
+      {/* Top HUD: Compact 3-Menu Dropdown Bar (View | Layers | Camera) */}
       {labelBadge ? (
-        <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-slate-900/90 border border-slate-700 text-xs font-bold text-white shadow">
+        <div className="absolute top-3 left-3 px-3 py-1.5 rounded-full jm-glass text-xs font-bold text-jm-text">
           {labelBadge}
         </div>
-      ) : !store.recordingMode ? (
-        <div className="absolute top-2 left-2 right-2 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
-          <div className="flex flex-wrap items-center gap-1 pointer-events-auto bg-slate-900/85 backdrop-blur border border-slate-700/80 rounded-lg px-2 py-1 shadow">
-            <span className="text-[11px] font-semibold text-sky-300 mr-1">{t(lang, 'scene.header')}</span>
-            {/* 3D Visual Style Toggle */}
-            {(['architectural', 'clean'] as SceneStyle[]).map((st) => (
-              <button
-                key={st}
-                onClick={() => store.setSceneStyle(st)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition ${
-                  store.sceneStyle === st ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                {t(lang, `scene.style.${st}`)}
-              </button>
-            ))}
-            <span className="text-slate-600 mx-0.5">|</span>
-            {/* Floor Mode */}
-            {(['all', 'single', 'cutaway'] as FloorMode[]).map((fm) => (
-              <button
-                key={fm}
-                onClick={() => store.setFloorMode(fm)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition ${
-                  store.floorMode === fm ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                {t(lang, `scene.floorMode.${fm}`)}
-              </button>
-            ))}
-            {store.floorMode !== 'all' &&
-              snap.map.floors.map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => store.setFocusedFloor(f.id)}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                    store.focusedFloor === f.id ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                  }`}
-                >
-                  {f.id}
-                </button>
-              ))}
+      ) : !store.recordingMode && !compact ? (
+        <div ref={hudRef} className="absolute top-3 right-3 flex items-center gap-2 z-20">
+          {/* 1. View Popover (3D Style + Floor Mode + Floor Picker) */}
+          <div className="relative">
+            <button
+              onClick={() => setOpenMenu(openMenu === 'view' ? null : 'view')}
+              className="px-3 py-1.5 rounded-full jm-glass text-xs font-semibold text-jm-text flex items-center gap-1.5 hover:opacity-95"
+            >
+              <Eye className="w-3.5 h-3.5 text-jindo-blue" />
+              <span>{t(lang, 'hud.view')}</span>
+              <span className="text-[11px] text-jm-textMuted">
+                · {store.floorMode === 'all' ? '4F' : store.focusedFloor}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-jm-textMuted" />
+            </button>
+            {openMenu === 'view' && (
+              <div className="absolute right-0 top-10 w-60 jm-card rounded-2xl p-3 space-y-3 z-30">
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold text-jm-textMuted uppercase">3D Style</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(['architectural', 'clean'] as SceneStyle[]).map((st) => (
+                      <button
+                        key={st}
+                        onClick={() => store.setSceneStyle(st)}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-semibold ${
+                          store.sceneStyle === st ? 'bg-jindo-navy text-white' : 'bg-jm-pill text-jm-text'
+                        }`}
+                      >
+                        {t(lang, `scene.style.${st}`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5 border-t border-jm-border pt-2">
+                  <div className="text-[11px] font-bold text-jm-textMuted uppercase">Floors</div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(['all', 'single', 'cutaway'] as FloorMode[]).map((fm) => (
+                      <button
+                        key={fm}
+                        onClick={() => store.setFloorMode(fm)}
+                        className={`py-1.5 px-1.5 rounded-lg text-[11px] font-semibold ${
+                          store.floorMode === fm ? 'bg-jindo-blue text-white' : 'bg-jm-pill text-jm-text'
+                        }`}
+                      >
+                        {t(lang, `scene.floorMode.${fm}`)}
+                      </button>
+                    ))}
+                  </div>
+                  {store.floorMode !== 'all' && (
+                    <div className="grid grid-cols-4 gap-1 pt-1">
+                      {snap.map.floors.map((f) => (
+                        <button
+                          key={f.id}
+                          onClick={() => store.setFocusedFloor(f.id)}
+                          className={`py-1 rounded-lg text-xs font-bold ${
+                            store.focusedFloor === f.id ? 'bg-jindo-navy text-white' : 'bg-jm-pill text-jm-text'
+                          }`}
+                        >
+                          {f.id}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Right HUD: Layers + Camera Presets */}
-          <div className="flex flex-wrap items-center gap-1 pointer-events-auto bg-slate-900/85 backdrop-blur border border-slate-700/80 rounded-lg px-2 py-1 shadow">
-            {(['routes', 'reservations', 'crowd', 'heatmap', 'nodes'] as (keyof LayerFlags)[]).map((lk) => (
-              <button
-                key={lk}
-                onClick={() => store.toggleLayer(lk)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                  store.layers[lk] ? 'bg-emerald-600/80 text-white' : 'bg-slate-800 text-slate-400'
-                }`}
-              >
-                {t(lang, `scene.layer.${lk}`)}
-              </button>
-            ))}
-            <span className="text-slate-600 mx-0.5">|</span>
-            {([1, 2, 3, 4, 5, 6] as CameraPreset[]).map((p) => (
-              <button
-                key={p}
-                onClick={() => store.triggerCameraPreset(p)}
-                title={`${p}: ${t(lang, `scene.cam.${p}`)}`}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                  store.cameraPreset === p ? 'bg-sky-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-              >
-                {p}·{t(lang, `scene.cam.${p}`)}
-              </button>
-            ))}
+          {/* 2. Layers Popover */}
+          <div className="relative">
+            <button
+              onClick={() => setOpenMenu(openMenu === 'layers' ? null : 'layers')}
+              className="px-3 py-1.5 rounded-full jm-glass text-xs font-semibold text-jm-text flex items-center gap-1.5 hover:opacity-95"
+            >
+              <LayersIcon className="w-3.5 h-3.5 text-emerald-600" />
+              <span>{t(lang, 'hud.layers')}</span>
+              <span className="px-1.5 py-0.2 rounded-full bg-jindo-blue/15 text-jindo-blue text-[11px] font-bold">
+                {activeLayerCount}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-jm-textMuted" />
+            </button>
+            {openMenu === 'layers' && (
+              <div className="absolute right-0 top-10 w-52 jm-card rounded-2xl p-2 space-y-1 z-30">
+                {(['routes', 'reservations', 'crowd', 'heatmap', 'nodes'] as (keyof LayerFlags)[]).map((lk) => (
+                  <button
+                    key={lk}
+                    onClick={() => store.toggleLayer(lk)}
+                    className="w-full px-2.5 py-1.5 rounded-xl hover:bg-jm-accentSoft flex items-center justify-between text-xs font-semibold text-jm-text"
+                  >
+                    <span>{t(lang, `scene.layer.${lk}`)}</span>
+                    <span
+                      className={`w-4 h-4 rounded flex items-center justify-center ${
+                        store.layers[lk] ? 'bg-jindo-blue text-white' : 'border border-jm-border'
+                      }`}
+                    >
+                      {store.layers[lk] && <Check className="w-3 h-3" />}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 3. Camera Presets Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setOpenMenu(openMenu === 'camera' ? null : 'camera')}
+              className="px-3 py-1.5 rounded-full jm-glass text-xs font-semibold text-jm-text flex items-center gap-1.5 hover:opacity-95"
+            >
+              <Camera className="w-3.5 h-3.5 text-jindo-blue" />
+              <span>{t(lang, 'hud.camera')}: {t(lang, `scene.cam.${store.cameraPreset}`)}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-jm-textMuted" />
+            </button>
+            {openMenu === 'camera' && (
+              <div className="absolute right-0 top-10 w-52 jm-card rounded-2xl p-2 space-y-1 z-30">
+                {([1, 2, 3, 4, 5, 6] as CameraPreset[]).map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      store.triggerCameraPreset(p);
+                      setOpenMenu(null);
+                    }}
+                    className={`w-full px-2.5 py-1.5 rounded-xl flex items-center justify-between text-xs font-semibold ${
+                      store.cameraPreset === p ? 'bg-jindo-navy text-white' : 'hover:bg-jm-accentSoft text-jm-text'
+                    }`}
+                  >
+                    <span>{t(lang, `scene.cam.${p}`)}</span>
+                    <span className="font-mono text-[10px] opacity-75">[{p}]</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       ) : null}
 
-      {/* Permanent Simulation Watermark (Spec Section 12) */}
-      <div className="absolute bottom-2 right-2.5 px-2 py-0.5 rounded bg-slate-950/75 border border-slate-800/80 text-[10px] text-slate-400 pointer-events-none">
+      {/* Permanent Simulation Watermark */}
+      <div className="absolute bottom-2.5 right-3 z-20 px-2.5 py-1 rounded-full jm-glass text-[11px] font-medium text-jm-textMuted pointer-events-none">
         {t(lang, 'app.watermark')}
       </div>
     </div>

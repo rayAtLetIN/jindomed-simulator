@@ -155,42 +155,42 @@ export const ComparisonView: React.FC = () => {
   };
 
   return (
-    <div className="h-full flex flex-col bg-slate-950 overflow-hidden text-xs">
+    <div className="h-full flex flex-col bg-jm-bg overflow-hidden text-xs">
       {/* Sub-mode switcher */}
-      <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+      <div className="px-4 py-2.5 bg-jm-card border-b border-jm-border flex items-center justify-between">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setSubMode('split3d')}
-            className={`px-3 py-1.5 rounded-lg font-semibold ${subMode === 'split3d' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'}`}
+            className={`px-3.5 py-1.5 rounded-full font-bold ${subMode === 'split3d' ? 'bg-jindo-navy text-white' : 'bg-jm-pill text-jm-text'}`}
           >
             {t(lang, 'compare.liveTitle')}
           </button>
           <button
             onClick={() => setSubMode('batch')}
-            className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 ${
-              subMode === 'batch' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'
+            className={`px-3.5 py-1.5 rounded-full font-bold flex items-center gap-1.5 ${
+              subMode === 'batch' ? 'bg-jindo-blue text-white' : 'bg-jm-pill text-jm-text'
             }`}
           >
             <FlaskConical className="w-3.5 h-3.5" />
             {t(lang, 'compare.batchTitle')}
           </button>
         </div>
-        <span className="text-[11px] text-amber-300/90">{t(lang, 'app.disclaimer')}</span>
+        <span className="text-xs font-medium text-amber-600 dark:text-amber-300">{t(lang, 'app.disclaimer')}</span>
       </div>
 
       {subMode === 'split3d' ? (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-1 grid grid-cols-2 gap-1 bg-slate-950 p-1 min-h-0">
-            <div className="rounded-lg overflow-hidden border border-emerald-500/40 relative">
+          <div className="flex-1 grid grid-cols-2 gap-2 bg-jm-bg p-2 min-h-0">
+            <div className="rounded-2xl overflow-hidden border-2 border-emerald-500/60 relative">
               <HospitalScene overrideSnapshot={smartSnap} compact labelBadge={`SMART DISPATCH · ${smartSnap.clockStr}`} />
             </div>
-            <div className="rounded-lg overflow-hidden border border-orange-500/40 relative">
+            <div className="rounded-2xl overflow-hidden border-2 border-amber-500/60 relative">
               <HospitalScene overrideSnapshot={baseSnap} compact labelBadge={`BASELINE (GREEDY) · ${baseSnap.clockStr}`} />
             </div>
           </div>
           {/* Live Side-by-Side KPI Table */}
-          <div className="h-44 shrink-0 bg-slate-900 border-t border-slate-800 p-3 overflow-y-auto">
-            <div className="grid grid-cols-6 gap-2 text-center font-mono">
+          <div className="h-36 shrink-0 bg-jm-card border-t border-jm-border p-3 overflow-y-auto">
+            <div className="grid grid-cols-6 gap-2.5 text-center font-mono">
               {[
                 { label: t(lang, 'kpi.avgCompletion'), s: smartSnap.kpi.avgCompletionMin, b: baseSnap.kpi.avgCompletionMin },
                 { label: t(lang, 'kpi.pickupWait'), s: smartSnap.kpi.avgPickupWaitMin, b: baseSnap.kpi.avgPickupWaitMin },
@@ -199,28 +199,28 @@ export const ComparisonView: React.FC = () => {
                 { label: 'Completed', s: smartSnap.kpi.completedTasks, b: baseSnap.kpi.completedTasks },
                 { label: t(lang, 'kpi.collisions'), s: smartSnap.kpi.collisionCount, b: baseSnap.kpi.collisionCount },
               ].map((m) => (
-                <div key={m.label} className="p-2 rounded-lg bg-slate-950 border border-slate-800">
-                  <div className="text-[10px] text-slate-400 font-sans truncate mb-1">{m.label}</div>
-                  <div className="text-emerald-400 font-bold text-sm">Smart: {m.s}</div>
-                  <div className="text-orange-400 text-xs">Base: {m.b}</div>
+                <div key={m.label} className="p-2.5 rounded-2xl bg-jm-cardMuted border border-jm-border">
+                  <div className="text-[11px] text-jm-textMuted font-sans truncate mb-1">{m.label}</div>
+                  <div className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">Smart: {m.s}</div>
+                  <div className="text-amber-600 dark:text-amber-400 text-xs font-semibold">Base: {m.b}</div>
                 </div>
               ))}
             </div>
           </div>
         </div>
       ) : (
-        <div className="flex-1 p-4 overflow-y-auto space-y-4">
-          <div className="flex flex-wrap items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
+        <div className="flex-1 p-5 overflow-y-auto space-y-4">
+          <div className="flex flex-wrap items-center gap-3 jm-card p-4 rounded-2xl">
             <select
               value={batchScId}
               onChange={(e) => setBatchScId(e.target.value as 'S1' | 'S2' | 'S3')}
-              className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white"
+              className="bg-jm-pill border border-jm-border rounded-full px-3.5 py-1.5 text-jm-text font-semibold"
             >
               <option value="S1">{t(lang, 'topbar.scenario.S1')}</option>
               <option value="S2">{t(lang, 'topbar.scenario.S2')}</option>
               <option value="S3">{t(lang, 'topbar.scenario.S3')}</option>
             </select>
-            <label className="flex items-center gap-2 text-slate-300">
+            <label className="flex items-center gap-2 text-jm-textSub font-semibold">
               <span>{t(lang, 'compare.seeds')}:</span>
               <input
                 type="number"
@@ -228,25 +228,25 @@ export const ComparisonView: React.FC = () => {
                 max={30}
                 value={seedCount}
                 onChange={(e) => setSeedCount(Math.max(1, Math.min(30, Number(e.target.value) || 10)))}
-                className="w-16 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white font-mono"
+                className="w-16 bg-jm-cardMuted border border-jm-border rounded-lg px-2 py-1 text-jm-text font-mono"
               />
             </label>
             <button
               disabled={runningBatch}
               onClick={runBatchWorker}
-              className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold flex items-center gap-1.5"
+              className="px-5 py-2 rounded-full bg-jindo-navy hover:bg-jindo-blue disabled:opacity-50 text-white font-bold flex items-center gap-1.5"
             >
               <Play className="w-3.5 h-3.5" />
               {runningBatch ? `${Math.round(progress * 100)}%` : t(lang, 'compare.runBatch')}
             </button>
             {batchResults.length > 0 && (
               <>
-                <span className="px-3 py-1 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-bold">
+                <span className="px-3.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
                   {t(lang, 'compare.smartWinRate')}: {smartWinRate}% ({batchResults.length} seeds)
                 </span>
                 <button
                   onClick={exportCsv}
-                  className="ml-auto px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-semibold flex items-center gap-1.5"
+                  className="ml-auto px-4 py-1.5 rounded-full bg-jm-pill border border-jm-border text-jm-text font-bold flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" /> {t(lang, 'compare.exportCsv')}
                 </button>
@@ -255,27 +255,27 @@ export const ComparisonView: React.FC = () => {
           </div>
 
           {summaryChartData.length > 0 && (
-            <div className="h-72 bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div className="h-72 jm-card rounded-3xl p-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summaryChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                  <XAxis dataKey="metric" stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.2)" />
+                  <XAxis dataKey="metric" stroke="#647b99" fontSize={12} />
+                  <YAxis stroke="#647b99" fontSize={12} />
+                  <Tooltip />
                   <Legend />
-                  <Bar dataKey="Smart" fill="#10b981" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Baseline" fill="#f97316" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Smart" fill="#2074D0" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Baseline" fill="#d97706" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
 
           {batchResults.length > 0 && (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 overflow-x-auto">
-              <table className="w-full text-[11px] font-mono">
+            <div className="jm-card rounded-3xl p-4 overflow-x-auto">
+              <table className="w-full text-xs font-mono">
                 <thead>
-                  <tr className="text-slate-400 border-b border-slate-800">
-                    <th className="text-left py-1.5">Seed</th>
+                  <tr className="text-jm-textMuted border-b border-jm-border">
+                    <th className="text-left py-2">Seed</th>
                     <th className="text-right">Smart Comp (m)</th>
                     <th className="text-right">Base Comp (m)</th>
                     <th className="text-right">Smart Elev (m)</th>
@@ -285,13 +285,13 @@ export const ComparisonView: React.FC = () => {
                 </thead>
                 <tbody>
                   {batchResults.map((r) => (
-                    <tr key={r.seed} className="border-b border-slate-800/50">
-                      <td className="py-1 text-slate-300">{r.seed}</td>
-                      <td className="text-right text-emerald-300 font-bold">{r.smart.avgCompletionMin}</td>
-                      <td className="text-right text-orange-300">{r.baseline.avgCompletionMin}</td>
-                      <td className="text-right text-sky-300">{r.smart.avgElevatorActualWaitMin}</td>
-                      <td className="text-right text-slate-300">{r.baseline.avgElevatorActualWaitMin}</td>
-                      <td className="text-right text-emerald-400">{r.smart.collisionCount}</td>
+                    <tr key={r.seed} className="border-b border-jm-border/50">
+                      <td className="py-1.5 text-jm-text">{r.seed}</td>
+                      <td className="text-right text-jindo-blue font-bold">{r.smart.avgCompletionMin}</td>
+                      <td className="text-right text-amber-600 dark:text-amber-300">{r.baseline.avgCompletionMin}</td>
+                      <td className="text-right text-jm-textSub">{r.smart.avgElevatorActualWaitMin}</td>
+                      <td className="text-right text-jm-textMuted">{r.baseline.avgElevatorActualWaitMin}</td>
+                      <td className="text-right text-emerald-600 font-bold">{r.smart.collisionCount}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -175,7 +175,7 @@ const FloorPlane: React.FC<FloorPlaneProps> = ({
       })}
 
       {/* Floor Label Badge on left edge */}
-      <Html position={[cx - widthM * 0.43, yM + 0.6, cz - heightM * 0.35]} distanceFactor={95}>
+      <Html position={[cx - widthM * 0.43, yM + 0.6, cz - heightM * 0.35]} distanceFactor={95} zIndexRange={[10, 0]}>
         <button
           onClick={onSelectFloor}
           className="px-2 py-0.5 rounded-md bg-slate-900/90 border border-sky-400/50 text-sky-200 text-[11px] font-bold shadow whitespace-nowrap hover:bg-sky-900/90"
@@ -193,6 +193,7 @@ interface FloorStackProps {
   focusedFloor: string;
   sceneStyle: SceneStyle;
   showNodes: boolean;
+  isDarkScene?: boolean;
   onSelectFloor: (floorId: string) => void;
 }
 
@@ -202,6 +203,7 @@ export const FloorStack: React.FC<FloorStackProps> = ({
   focusedFloor,
   sceneStyle,
   showNodes,
+  isDarkScene = false,
   onSelectFloor,
 }) => {
   const nodeMap = useMemo(() => {
@@ -238,7 +240,10 @@ export const FloorStack: React.FC<FloorStackProps> = ({
         );
       })}
       {/* Ground reference grid below 1F */}
-      <gridHelper args={[240, 24, '#1e293b', '#0f172a']} position={[88, floorYMeters('F1', map.floors) - 0.35, 58]} />
+      <gridHelper
+        args={[240, 24, isDarkScene ? '#1e3a6e' : '#bfd0e6', isDarkScene ? '#0d1b38' : '#d5e2f2']}
+        position={[88, floorYMeters('F1', map.floors) - 0.35, 58]}
+      />
     </group>
   );
 };

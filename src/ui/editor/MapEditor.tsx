@@ -175,10 +175,10 @@ export const MapEditor: React.FC = () => {
   };
 
   return (
-    <div className="h-full flex bg-slate-950 text-xs overflow-hidden">
+    <div className="h-full flex bg-jm-bg text-xs overflow-hidden">
       {/* Left Toolbar & Validation */}
-      <div className="w-64 shrink-0 bg-slate-900 border-r border-slate-800 p-3 flex flex-col gap-3 overflow-y-auto">
-        <div className="font-bold text-sm text-white">{t(lang, 'editor.title')}</div>
+      <div className="w-64 shrink-0 bg-jm-card border-r border-jm-border p-3 flex flex-col gap-3 overflow-y-auto">
+        <div className="font-extrabold text-sm text-jm-text">{t(lang, 'editor.title')}</div>
 
         {/* Floor Tabs */}
         <div className="grid grid-cols-4 gap-1">
@@ -189,8 +189,8 @@ export const MapEditor: React.FC = () => {
                 setFloorId(f.id);
                 setConnectFrom(null);
               }}
-              className={`py-1.5 rounded font-bold ${
-                floorId === f.id ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'
+              className={`py-1.5 rounded-lg font-bold ${
+                floorId === f.id ? 'bg-jindo-navy text-white' : 'bg-jm-pill text-jm-text'
               }`}
             >
               {f.id}
@@ -343,13 +343,13 @@ export const MapEditor: React.FC = () => {
       </div>
 
       {/* Center Canvas */}
-      <div className="flex-1 bg-slate-950 flex items-center justify-center p-3 overflow-hidden relative">
+      <div className="flex-1 bg-jm-bg flex items-center justify-center p-3 overflow-hidden relative">
         <svg
           viewBox={`0 0 ${wPx} ${hPx}`}
           onClick={handleSvgClick}
           onMouseMove={handleSvgMouseMove}
           onMouseUp={() => setDraggingNodeId(null)}
-          className="w-full h-full max-h-full border border-slate-800 rounded-lg bg-slate-900 cursor-crosshair"
+          className="w-full h-full max-h-full border border-jm-border rounded-2xl bg-jm-card cursor-crosshair shadow"
         >
           <image href={`./${floor.image}`} x={0} y={0} width={wPx} height={hPx} opacity={0.85} />
           {draft.edges.map((ed) => {
@@ -417,8 +417,8 @@ export const MapEditor: React.FC = () => {
       </div>
 
       {/* Right Property Inspector */}
-      <div className="w-64 shrink-0 bg-slate-900 border-l border-slate-800 p-3 space-y-3 overflow-y-auto">
-        <div className="font-bold text-slate-200 border-b border-slate-800 pb-1.5">Properties</div>
+      <div className="w-64 shrink-0 bg-jm-card border-l border-jm-border p-3 space-y-3 overflow-y-auto">
+        <div className="font-bold text-jm-text border-b border-jm-border pb-1.5">Properties</div>
         {selectedNode ? (
           <div className="space-y-2">
             <div className="font-mono text-sky-300 font-bold">{selectedNode.id}</div>

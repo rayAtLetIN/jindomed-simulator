@@ -17,6 +17,9 @@ import s2Json from '../data/scenarios/S2.json';
 import s3Json from '../data/scenarios/S3.json';
 
 export type MainView = 'live' | 'comparison' | 'editor';
+export type ThemeMode = 'light' | 'dark';
+export type LayoutMode = 'paged' | 'allinone';
+export type PagedTab = 'overview' | 'map' | 'fleet' | 'service' | 'comparison' | 'editor';
 export type LeftTab = 'nurse' | 'console';
 export type ServiceTab = 'tasks' | 'dispatch' | 'path' | 'traffic' | 'monitor';
 export type FloorMode = 'all' | 'single' | 'cutaway';
@@ -59,6 +62,10 @@ interface SimStoreState {
   isHost: boolean;
 
   activeMainView: MainView;
+  theme: ThemeMode;
+  layoutMode: LayoutMode;
+  pagedTab: PagedTab;
+  newOrderModalOpen: boolean;
   leftTab: LeftTab;
   serviceTab: ServiceTab;
   leftCollapsed: boolean;
@@ -81,6 +88,10 @@ interface SimStoreState {
 
   // Actions
   setLang: (lang: Lang) => void;
+  setTheme: (theme: ThemeMode) => void;
+  setLayoutMode: (layoutMode: LayoutMode) => void;
+  setPagedTab: (tab: PagedTab) => void;
+  setNewOrderModalOpen: (open: boolean) => void;
   setActiveMainView: (view: MainView) => void;
   setLeftTab: (tab: LeftTab) => void;
   setServiceTab: (tab: ServiceTab) => void;
@@ -210,6 +221,13 @@ export const useSimStore = create<SimStoreState>((set, get) => {
   };
 
   const initialMainView: MainView = urlInfo.view === 'editor' ? 'editor' : 'live';
+  const initialTheme: ThemeMode =
+    typeof window !== 'undefined' && window.localStorage?.getItem('jm-theme') === 'dark' ? 'dark' : 'light';
+  const initialLayout: LayoutMode =
+    typeof window !== 'undefined' && window.localStorage?.getItem('jm-layout') === 'allinone' ? 'allinone' : 'paged';
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = initialTheme;
+  }
 
   return {
     snapshot: hostEngine.snapshot(),
@@ -224,6 +242,10 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     isHost: !isSecondaryTab,
 
     activeMainView: initialMainView,
+    theme: initialTheme,
+    layoutMode: initialLayout,
+    pagedTab: urlInfo.view === 'editor' ? 'editor' : urlInfo.view === '3d' ? 'map' : 'overview',
+    newOrderModalOpen: false,
     leftTab: urlInfo.view === 'console' ? 'console' : 'nurse',
     serviceTab: 'tasks',
     leftCollapsed: urlInfo.view === '3d',
@@ -249,6 +271,21 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     moduleActivity: { tasks: 0, dispatch: 0, path: 0, traffic: 0, monitor: 0 },
 
     setLang: (lang) => set({ lang }),
+    setTheme: (theme) => {
+      if (typeof document !== 'undefined') document.documentElement.dataset.theme = theme;
+      if (typeof window !== 'undefined') window.localStorage?.setItem('jm-theme', theme);
+      set({ theme });
+    },
+    setLayoutMode: (layoutMode) => {
+      if (typeof window !== 'undefined') window.localStorage?.setItem('jm-layout', layoutMode);
+      set({ layoutMode });
+    },
+    setPagedTab: (pagedTab) =>
+      set({
+        pagedTab,
+        activeMainView: pagedTab === 'comparison' ? 'comparison' : pagedTab === 'editor' ? 'editor' : 'live',
+      }),
+    setNewOrderModalOpen: (newOrderModalOpen) => set({ newOrderModalOpen }),
     setActiveMainView: (activeMainView) => set({ activeMainView }),
     setLeftTab: (leftTab) => set({ leftTab }),
     setServiceTab: (serviceTab) => set({ serviceTab }),

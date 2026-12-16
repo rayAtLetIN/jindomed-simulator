@@ -68,24 +68,24 @@ const SingleShaft: React.FC<ShaftItemProps> = ({ car, xM, zM, floors }) => {
       </mesh>
 
       {/* Top Shaft Label */}
-      <Html position={[xM, maxY + 1.2, zM]} distanceFactor={100}>
+      <Html position={[xM, maxY + 1.2, zM]} distanceFactor={100} zIndexRange={[10, 0]}>
         <div className="px-2 py-0.5 rounded bg-slate-900/90 border border-sky-500/60 text-[10px] font-semibold text-white whitespace-nowrap shadow">
           {car.id} {isIso ? '(ISO)' : ''} · {car.floor} {car.door === 'open' ? 'OPEN' : ''}
         </div>
       </Html>
 
-      {/* Per-floor lobby queue indicators (beds / people) */}
+      {/* Per-floor lobby queue indicators (only shown when beds are queued to prevent HUD clutter) */}
       {floors.map((f) => {
         const q = car.hallQueue[f.id];
-        if (!q || (q.beds.length === 0 && q.people < 3)) return null;
+        if (!q || q.beds.length === 0) return null;
         const fy = floorYMeters(f.id, floors) + 2.2;
         return (
-          <Html key={f.id} position={[xM + 2.4, fy, zM]} distanceFactor={90}>
+          <Html key={f.id} position={[xM + 2.4, fy, zM]} distanceFactor={90} zIndexRange={[10, 0]}>
             <div
-              className={`px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap border shadow ${
+              className={`px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap border shadow ${
                 q.beds.length >= 2
-                  ? 'bg-amber-950/90 border-amber-400 text-amber-200'
-                  : 'bg-slate-900/85 border-slate-600 text-slate-200'
+                  ? 'bg-red-950/90 border-red-400 text-red-100'
+                  : 'bg-slate-900/90 border-sky-400 text-slate-100'
               }`}
             >
               🛏 {q.beds.length} · 👤 {q.people}

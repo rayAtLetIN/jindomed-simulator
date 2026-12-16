@@ -1,6 +1,6 @@
 import type { FloorDef } from '../../engine/types';
 
-export const HOSPITAL_CENTER: [number, number, number] = [88, 9, 58];
+export const HOSPITAL_CENTER: [number, number, number] = [88, 6, 56];
 
 export function floorYMeters(floorId: string, floors: FloorDef[]): number {
   const f = floors.find((x) => x.id === floorId);

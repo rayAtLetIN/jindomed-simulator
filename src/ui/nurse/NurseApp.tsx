@@ -131,19 +131,19 @@ export const NurseApp: React.FC = () => {
 
   // Portrait Tablet Bezel wrapper (Spec Section 7)
   return (
-    <div className="h-full flex flex-col items-center justify-center p-2 bg-slate-950 overflow-hidden">
-      <div className="w-full max-w-[440px] h-full max-h-[820px] rounded-[26px] border-[6px] border-slate-800 bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative">
+    <div className="h-full flex flex-col items-center justify-center p-2.5 bg-jm-bg overflow-hidden">
+      <div className="w-full max-w-[440px] h-full max-h-[820px] rounded-[26px] border-[5px] border-jindo-navy/80 bg-jm-card shadow-2xl flex flex-col overflow-hidden relative">
         {/* Tablet Status Bar */}
-        <div className="h-7 bg-slate-950 px-4 flex items-center justify-between text-[11px] text-slate-300 border-b border-slate-800 shrink-0">
-          <span className="font-bold text-sky-400">{t(lang, 'nurse.brand')} · {roleLocation}</span>
+        <div className="h-8 bg-jindo-navy px-4 flex items-center justify-between text-xs text-white shrink-0">
+          <span className="font-bold text-sky-200">{t(lang, 'nurse.brand')} · {roleLocation}</span>
           <span className="font-mono">{snapshot.clockStr.slice(0, 5)}</span>
-          <span className="text-[10px] text-emerald-400">● {staffId}</span>
+          <span className="text-[11px] text-emerald-300 font-semibold">● {staffId}</span>
         </div>
 
         {/* Automated Nurse Cue Banner during S1-S3 */}
         {cue && (
-          <div className="bg-sky-600/20 border-b border-sky-500/40 px-3 py-1 text-[11px] text-sky-200 flex items-center gap-1.5 shrink-0">
-            <Bell className="w-3.5 h-3.5 text-sky-400 animate-bounce" />
+          <div className="bg-jindo-accentSoft border-b border-jindo-blue/30 px-3 py-1.5 text-xs text-jindo-blue font-semibold flex items-center gap-1.5 shrink-0">
+            <Bell className="w-3.5 h-3.5 text-jindo-blue animate-bounce" />
             <span>{cue.label}</span>
           </div>
         )}
@@ -740,7 +740,7 @@ export const NurseApp: React.FC = () => {
 
         {/* Bottom Tablet Tab Navigation */}
         {screen !== 'login' && (
-          <nav className="h-12 bg-slate-950 border-t border-slate-800 grid grid-cols-4 shrink-0">
+          <nav className="h-14 bg-jm-cardMuted border-t border-jm-border grid grid-cols-4 shrink-0">
             {(
               [
                 { id: 'home', icon: ClipboardList, key: 'nurse.nav.home' },
@@ -752,8 +752,8 @@ export const NurseApp: React.FC = () => {
               <button
                 key={id}
                 onClick={() => (id === 'new' ? handleOpenNew() : setScreen(id))}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
-                  screen === id ? 'text-sky-400' : 'text-slate-400 hover:text-slate-200'
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+                  screen === id ? 'text-jindo-blue' : 'text-jm-textMuted hover:text-jm-text'
                 }`}
               >
                 <Icon className="w-4 h-4" />
