@@ -91,27 +91,27 @@ export const ComparisonView: React.FC = () => {
     const avg = (arr: number[]) => Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 100) / 100;
     return [
       {
-        metric: 'Avg Completion (m)',
+        metric: t(lang, 'kpi.avgCompletion'),
         Smart: avg(batchResults.map((r) => r.smart.avgCompletionMin)),
         Baseline: avg(batchResults.map((r) => r.baseline.avgCompletionMin)),
       },
       {
-        metric: 'Pickup Wait (m)',
+        metric: t(lang, 'kpi.pickupWait'),
         Smart: avg(batchResults.map((r) => r.smart.avgPickupWaitMin)),
         Baseline: avg(batchResults.map((r) => r.baseline.avgPickupWaitMin)),
       },
       {
-        metric: 'P0/P1 Resp (m)',
+        metric: t(lang, 'kpi.p0p1Resp'),
         Smart: avg(batchResults.map((r) => r.smart.avgP0P1ResponseMin)),
         Baseline: avg(batchResults.map((r) => r.baseline.avgP0P1ResponseMin)),
       },
       {
-        metric: 'Elev Wait (m)',
+        metric: t(lang, 'kpi.elevWait'),
         Smart: avg(batchResults.map((r) => r.smart.avgElevatorActualWaitMin)),
         Baseline: avg(batchResults.map((r) => r.baseline.avgElevatorActualWaitMin)),
       },
     ];
-  }, [batchResults]);
+  }, [batchResults, lang]);
 
   const smartWinRate = useMemo(() => {
     if (batchResults.length === 0) return 0;
@@ -182,10 +182,10 @@ export const ComparisonView: React.FC = () => {
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 grid grid-cols-2 gap-2 bg-jm-bg p-2 min-h-0">
             <div className="rounded-2xl overflow-hidden border-2 border-emerald-500/60 relative">
-              <HospitalScene overrideSnapshot={smartSnap} compact labelBadge={`SMART DISPATCH · ${smartSnap.clockStr}`} />
+              <HospitalScene overrideSnapshot={smartSnap} compact labelBadge={`${t(lang, 'topbar.mode.smart')} · ${smartSnap.clockStr}`} />
             </div>
             <div className="rounded-2xl overflow-hidden border-2 border-amber-500/60 relative">
-              <HospitalScene overrideSnapshot={baseSnap} compact labelBadge={`BASELINE (GREEDY) · ${baseSnap.clockStr}`} />
+              <HospitalScene overrideSnapshot={baseSnap} compact labelBadge={`${t(lang, 'topbar.mode.baseline')} · ${baseSnap.clockStr}`} />
             </div>
           </div>
           {/* Live Side-by-Side KPI Table */}
@@ -196,13 +196,17 @@ export const ComparisonView: React.FC = () => {
                 { label: t(lang, 'kpi.pickupWait'), s: smartSnap.kpi.avgPickupWaitMin, b: baseSnap.kpi.avgPickupWaitMin },
                 { label: t(lang, 'kpi.elevWait'), s: smartSnap.kpi.avgElevatorActualWaitMin, b: baseSnap.kpi.avgElevatorActualWaitMin },
                 { label: t(lang, 'kpi.segWait'), s: smartSnap.kpi.totalSegmentWaitS, b: baseSnap.kpi.totalSegmentWaitS },
-                { label: 'Completed', s: smartSnap.kpi.completedTasks, b: baseSnap.kpi.completedTasks },
+                { label: t(lang, 'kpi.completed'), s: smartSnap.kpi.completedTasks, b: baseSnap.kpi.completedTasks },
                 { label: t(lang, 'kpi.collisions'), s: smartSnap.kpi.collisionCount, b: baseSnap.kpi.collisionCount },
               ].map((m) => (
                 <div key={m.label} className="p-2.5 rounded-2xl bg-jm-cardMuted border border-jm-border">
                   <div className="text-[11px] text-jm-textMuted font-sans truncate mb-1">{m.label}</div>
-                  <div className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">Smart: {m.s}</div>
-                  <div className="text-amber-600 dark:text-amber-400 text-xs font-semibold">Base: {m.b}</div>
+                  <div className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">
+                    {t(lang, 'compare.smartShort', { val: m.s })}
+                  </div>
+                  <div className="text-amber-600 dark:text-amber-400 text-xs font-semibold">
+                    {t(lang, 'compare.baseShort', { val: m.b })}
+                  </div>
                 </div>
               ))}
             </div>
@@ -242,7 +246,7 @@ export const ComparisonView: React.FC = () => {
             {batchResults.length > 0 && (
               <>
                 <span className="px-3.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
-                  {t(lang, 'compare.smartWinRate')}: {smartWinRate}% ({batchResults.length} seeds)
+                  {t(lang, 'compare.smartWinRate')}: {smartWinRate}% ({t(lang, 'compare.seedCountSuffix', { count: batchResults.length })})
                 </span>
                 <button
                   onClick={exportCsv}
@@ -263,8 +267,8 @@ export const ComparisonView: React.FC = () => {
                   <YAxis stroke="#647b99" fontSize={12} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="Smart" fill="#2074D0" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="Baseline" fill="#d97706" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Smart" name={t(lang, 'topbar.mode.smart')} fill="#2074D0" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Baseline" name={t(lang, 'topbar.mode.baseline')} fill="#d97706" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -275,12 +279,12 @@ export const ComparisonView: React.FC = () => {
               <table className="w-full text-xs font-mono">
                 <thead>
                   <tr className="text-jm-textMuted border-b border-jm-border">
-                    <th className="text-left py-2">Seed</th>
-                    <th className="text-right">Smart Comp (m)</th>
-                    <th className="text-right">Base Comp (m)</th>
-                    <th className="text-right">Smart Elev (m)</th>
-                    <th className="text-right">Base Elev (m)</th>
-                    <th className="text-right">Smart Collisions</th>
+                    <th className="text-left py-2">{t(lang, 'compare.col.seed')}</th>
+                    <th className="text-right">{t(lang, 'compare.col.smartComp')}</th>
+                    <th className="text-right">{t(lang, 'compare.col.baseComp')}</th>
+                    <th className="text-right">{t(lang, 'compare.col.smartElev')}</th>
+                    <th className="text-right">{t(lang, 'compare.col.baseElev')}</th>
+                    <th className="text-right">{t(lang, 'compare.col.smartCollisions')}</th>
                   </tr>
                 </thead>
                 <tbody>

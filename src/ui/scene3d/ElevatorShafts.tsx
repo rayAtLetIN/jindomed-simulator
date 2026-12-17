@@ -3,11 +3,14 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { ElevatorCar, MapData } from '../../engine/types';
+import { t, type Lang } from '../../i18n';
 import { floorYMeters } from './coords';
 
 interface ElevatorShaftsProps {
   map: MapData;
   elevators: ElevatorCar[];
+  lang: Lang;
+  floorSpacingScale: number;
 }
 
 interface ShaftItemProps {
@@ -15,14 +18,16 @@ interface ShaftItemProps {
   xM: number;
   zM: number;
   floors: MapData['floors'];
+  lang: Lang;
+  floorSpacingScale: number;
 }
 
-const SingleShaft: React.FC<ShaftItemProps> = ({ car, xM, zM, floors }) => {
+const SingleShaft: React.FC<ShaftItemProps> = ({ car, xM, zM, floors, lang, floorSpacingScale }) => {
   const carRef = useRef<THREE.Mesh>(null);
-  const minY = floorYMeters(floors[0].id, floors);
-  const maxY = floorYMeters(floors[floors.length - 1].id, floors) + 4;
+  const minY = floorYMeters(floors[0].id, floors, floorSpacingScale);
+  const maxY = floorYMeters(floors[floors.length - 1].id, floors, floorSpacingScale) + 4;
   const shaftHeight = maxY - minY;
-  const targetY = floorYMeters(car.floor, floors) + 1.1;
+  const targetY = floorYMeters(car.floor, floors, floorSpacingScale) + 1.1;
 
   useFrame((_, delta) => {
     if (!carRef.current) return;
@@ -70,7 +75,8 @@ const SingleShaft: React.FC<ShaftItemProps> = ({ car, xM, zM, floors }) => {
       {/* Top Shaft Label */}
       <Html position={[xM, maxY + 1.2, zM]} distanceFactor={100} zIndexRange={[10, 0]}>
         <div className="px-2 py-0.5 rounded bg-slate-900/90 border border-sky-500/60 text-[10px] font-semibold text-white whitespace-nowrap shadow">
-          {car.id} {isIso ? '(ISO)' : ''} · {car.floor} {car.door === 'open' ? 'OPEN' : ''}
+          {car.id} {isIso ? `(${t(lang, 'common.isoBadge')})` : ''} · {car.floor}{' '}
+          {car.door === 'open' ? t(lang, 'elevator.doorOpenTag') : ''}
         </div>
       </Html>
 
@@ -78,7 +84,7 @@ const SingleShaft: React.FC<ShaftItemProps> = ({ car, xM, zM, floors }) => {
       {floors.map((f) => {
         const q = car.hallQueue[f.id];
         if (!q || q.beds.length === 0) return null;
-        const fy = floorYMeters(f.id, floors) + 2.2;
+        const fy = floorYMeters(f.id, floors, floorSpacingScale) + 2.2;
         return (
           <Html key={f.id} position={[xM + 2.4, fy, zM]} distanceFactor={90} zIndexRange={[10, 0]}>
             <div
@@ -97,7 +103,7 @@ const SingleShaft: React.FC<ShaftItemProps> = ({ car, xM, zM, floors }) => {
   );
 };
 
-export const ElevatorShafts: React.FC<ElevatorShaftsProps> = ({ map, elevators }) => {
+export const ElevatorShafts: React.FC<ElevatorShaftsProps> = ({ map, elevators, lang, floorSpacingScale }) => {
   const shaftCoords = useMemo(() => {
     const out: Record<string, { xM: number; zM: number }> = {};
     for (const def of map.elevators) {
@@ -115,7 +121,17 @@ export const ElevatorShafts: React.FC<ElevatorShaftsProps> = ({ map, elevators }
       {elevators.map((car) => {
         const pos = shaftCoords[car.id];
         if (!pos) return null;
-        return <SingleShaft key={car.id} car={car} xM={pos.xM} zM={pos.zM} floors={map.floors} />;
+        return (
+          <SingleShaft
+            key={car.id}
+            car={car}
+            xM={pos.xM}
+            zM={pos.zM}
+            floors={map.floors}
+            lang={lang}
+            floorSpacingScale={floorSpacingScale}
+          />
+        );
       })}
     </group>
   );

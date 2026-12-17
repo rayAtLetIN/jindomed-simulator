@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, Cpu, GitBranch, ListOrdered, Radio, Route as RouteIcon } from 'lucide-react';
 import { useSimStore, type ServiceTab } from '../../store/simStore';
-import { t } from '../../i18n';
+import {
+  t,
+  tDecisionReason,
+  tElevDoor,
+  tElevMotion,
+  tRouteAction,
+  tRouteExplain,
+  tStatus,
+  tTimelineEvent,
+} from '../../i18n';
 import { findWaitGraphCycle } from '../../engine/traffic/trafficManager';
 
 export const ServiceLayerPanel: React.FC = () => {
@@ -58,7 +67,11 @@ export const ServiceLayerPanel: React.FC = () => {
             <span>{t(lang, 'service.header')}</span>
           </div>
           <span className="text-xs text-jm-textMuted font-mono">
-            {snapshot.mode.toUpperCase()} · {snapshot.kpi.activeTasks} active / {snapshot.kpi.completedTasks} done
+            {t(lang, 'service.summaryBar', {
+              mode: t(lang, `topbar.mode.${snapshot.mode}`),
+              active: snapshot.kpi.activeTasks,
+              done: snapshot.kpi.completedTasks,
+            })}
           </span>
         </div>
 
@@ -95,12 +108,12 @@ export const ServiceLayerPanel: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-2.5">
               <div className="text-xs font-bold text-jm-textSub flex items-center justify-between">
-                <span>Dynamic Priority Queue (score = B + k_age·t_wait + k_due·…)</span>
+                <span>{t(lang, 'service.tasks.queueTitle')}</span>
                 <span className="font-mono text-jindo-blue">k_age={snapshot.params.kAgePerMin}/m</span>
               </div>
               {queuedTasks.length === 0 ? (
                 <div className="p-4 rounded-2xl bg-jm-cardMuted border border-jm-border text-jm-textMuted">
-                  Priority queue is currently empty.
+                  {t(lang, 'service.tasks.empty')}
                 </div>
               ) : (
                 queuedTasks.map((tk) => {
@@ -122,7 +135,7 @@ export const ServiceLayerPanel: React.FC = () => {
                           {tk.taskId} <span className="text-jindo-blue">[{tk.priority}]</span>
                         </span>
                         <span className="font-mono text-amber-600 dark:text-amber-300 font-extrabold">
-                          Score {sb.total.toFixed(1)}
+                          {t(lang, 'service.tasks.score', { total: sb.total.toFixed(1) })}
                         </span>
                       </div>
                       <div className="h-2 rounded-full bg-jm-pill overflow-hidden flex">
@@ -131,8 +144,8 @@ export const ServiceLayerPanel: React.FC = () => {
                         <div style={{ width: `${(sb.due / maxBar) * 100}%` }} className="bg-amber-500" />
                       </div>
                       <div className="text-[11px] text-jm-textMuted flex justify-between">
-                        <span>Base {sb.base} + Age +{sb.age} + Due +{sb.due}</span>
-                        <span className="font-semibold text-jm-textSub">{tk.status}</span>
+                        <span>{t(lang, 'service.tasks.scoreBreakdown', { base: sb.base, age: sb.age, due: sb.due })}</span>
+                        <span className="font-semibold text-jm-textSub">{tStatus(lang, tk.status)}</span>
                       </div>
                     </div>
                   );
@@ -142,13 +155,15 @@ export const ServiceLayerPanel: React.FC = () => {
 
             <div className="space-y-2.5">
               <div className="text-xs font-bold text-jm-textSub">
-                Recent State Machine Transitions {focusTask ? `(${focusTask.taskId})` : ''}
+                {t(lang, 'service.tasks.transitions')} {focusTask ? `(${focusTask.taskId})` : ''}
               </div>
               <div className="space-y-1.5 max-h-52 overflow-y-auto bg-jm-cardMuted border border-jm-border rounded-2xl p-3">
                 {(focusTask?.timeline ?? []).slice().reverse().map((tl, idx) => (
                   <div key={idx} className="flex gap-2.5 text-xs border-b border-jm-border/60 pb-1.5 last:border-0">
-                    <span className="font-mono text-jindo-blue w-10 shrink-0 font-bold">{Math.round(tl.t)}s</span>
-                    <span className="font-bold text-jm-text w-24 shrink-0">{tl.event}</span>
+                    <span className="font-mono text-jindo-blue w-10 shrink-0 font-bold">
+                      {t(lang, 'unit.secShort', { val: Math.round(tl.t) })}
+                    </span>
+                    <span className="font-bold text-jm-text w-24 shrink-0">{tTimelineEvent(lang, tl.event)}</span>
                     <span className="text-jm-textSub truncate">{tl.detail}</span>
                   </div>
                 ))}
@@ -161,14 +176,14 @@ export const ServiceLayerPanel: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-2.5">
               <div className="text-xs font-bold text-jm-textSub">
-                Hungarian Cost Matrix C_ij = (1 + w_p·S̃_j)·ETA + Batt + Reassign
+                {t(lang, 'service.dispatch.matrixTitle')}
               </div>
               {latestCostDecision?.costTable ? (
                 <div className="overflow-x-auto bg-jm-cardMuted border border-jm-border rounded-2xl p-3">
                   <table className="w-full text-xs font-mono">
                     <thead>
                       <tr className="text-jm-textMuted border-b border-jm-border">
-                        <th className="text-left py-1.5 pr-2">Robot \ Task</th>
+                        <th className="text-left py-1.5 pr-2">{t(lang, 'service.dispatch.robotTask')}</th>
                         {latestCostDecision.costTable.tasks.map((tid) => (
                           <th key={tid} className="text-right px-2 py-1.5">{tid.slice(-4)}</th>
                         ))}
@@ -194,7 +209,7 @@ export const ServiceLayerPanel: React.FC = () => {
                                       : 'text-jm-textSub'
                                 }`}
                               >
-                                {val >= 1e5 ? 'INELIG' : `${val.toFixed(1)} (${eta}m)`}
+                                {val >= 1e5 ? t(lang, 'service.dispatch.inelig') : `${val.toFixed(1)} (${t(lang, 'unit.minShort', { val: eta })})`}
                               </td>
                             );
                           })}
@@ -205,13 +220,13 @@ export const ServiceLayerPanel: React.FC = () => {
                 </div>
               ) : (
                 <div className="p-4 rounded-2xl bg-jm-cardMuted border border-jm-border text-jm-textMuted">
-                  Awaiting multi-robot Hungarian batch decision...
+                  {t(lang, 'service.dispatch.awaiting')}
                 </div>
               )}
             </div>
 
             <div className="space-y-2.5">
-              <div className="text-xs font-bold text-jm-textSub">Decision Reasoning Log</div>
+              <div className="text-xs font-bold text-jm-textSub">{t(lang, 'service.dispatch.logTitle')}</div>
               <div className="space-y-2 max-h-52 overflow-y-auto">
                 {snapshot.decisions.slice(0, 8).map((d, idx) => (
                   <div
@@ -223,11 +238,11 @@ export const ServiceLayerPanel: React.FC = () => {
                     }`}
                   >
                     <div className="flex justify-between font-mono text-[11px] text-jindo-blue font-bold mb-1">
-                      <span>[{Math.round(d.t)}s] {d.taskId} → {d.robotId}</span>
-                      {d.isPreemption && <span className="text-jindo-alert font-extrabold">P0 PREEMPT</span>}
+                      <span>[{t(lang, 'unit.secShort', { val: Math.round(d.t) })}] {d.taskId} → {d.robotId}</span>
+                      {d.isPreemption && <span className="text-jindo-alert font-extrabold">{t(lang, 'service.dispatch.p0Preempt')}</span>}
                     </div>
                     {d.reasons.map((rs, i) => (
-                      <div key={i} className="text-jm-textSub">• {rs}</div>
+                      <div key={i} className="text-jm-textSub">• {tDecisionReason(lang, rs, d.reasonEntries?.[i])}</div>
                     ))}
                   </div>
                 ))}
@@ -240,22 +255,22 @@ export const ServiceLayerPanel: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-2.5">
               <div className="text-xs font-bold text-jm-textSub flex justify-between">
-                <span>Time-Varying A* + ST-A* ({focusRobot?.id ?? 'None'})</span>
+                <span>{t(lang, 'service.path.title', { robot: focusRobot?.id ?? t(lang, 'common.none') })}</span>
                 <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                  {focusRobot?.route?.usedSpaceTime ? 'WHCA* Reserved (120s)' : 'Shortest Path'}
+                  {focusRobot?.route?.usedSpaceTime ? t(lang, 'service.path.whcaReserved') : t(lang, 'service.path.shortestPath')}
                 </span>
               </div>
               {focusRobot?.route ? (
                 <div className="p-3.5 rounded-2xl bg-jm-cardMuted border border-jm-border space-y-2.5">
-                  <div className="text-sm text-jm-text font-bold">{focusRobot.route.explain}</div>
+                  <div className="text-sm text-jm-text font-bold">{tRouteExplain(lang, focusRobot.route)}</div>
                   {focusRobot.route.alternatives.length > 0 && (
                     <div className="flex flex-wrap gap-2 text-xs">
                       <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
-                        Chosen ETA: {Math.round(focusRobot.route.totalEtaS)}s
+                        {t(lang, 'service.path.chosenEta', { eta: Math.round(focusRobot.route.totalEtaS) })}
                       </span>
                       {focusRobot.route.alternatives.map((alt, i) => (
                         <span key={i} className="px-2.5 py-1 rounded-full bg-jm-pill border border-jm-border text-jm-textSub">
-                          Alt ({alt.via}): {alt.etaS}s
+                          {t(lang, 'service.path.altEta', { via: alt.via, eta: alt.etaS })}
                         </span>
                       ))}
                     </div>
@@ -266,13 +281,13 @@ export const ServiceLayerPanel: React.FC = () => {
                 </div>
               ) : (
                 <div className="p-4 rounded-2xl bg-jm-cardMuted border border-jm-border text-jm-textMuted">
-                  Select an active robot to inspect its Route legs & cost breakdown.
+                  {t(lang, 'service.path.empty')}
                 </div>
               )}
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-bold text-jm-textSub">Route Legs (Tech Doc 7.5)</div>
+              <div className="text-xs font-bold text-jm-textSub">{t(lang, 'service.path.legsTitle')}</div>
               <div className="max-h-52 overflow-y-auto bg-jm-cardMuted border border-jm-border rounded-2xl p-3 font-mono text-[11px] space-y-1">
                 {focusRobot?.route?.legs.map((leg, i) => (
                   <div
@@ -286,7 +301,7 @@ export const ServiceLayerPanel: React.FC = () => {
                     }`}
                   >
                     <span>{leg.from} → {leg.to}</span>
-                    <span>{leg.actionAtEnd}</span>
+                    <span>{tRouteAction(lang, leg.actionAtEnd)}</span>
                     <span>{leg.tStart !== undefined ? `[t=${leg.tStart}..${leg.tEnd}]` : `ETA ${leg.etaS}s`}</span>
                   </div>
                 ))}
@@ -299,9 +314,11 @@ export const ServiceLayerPanel: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="text-xs font-bold text-jm-textSub flex justify-between">
-                <span>Wait-For Graph (DFS Cycle Detection)</span>
+                <span>{t(lang, 'service.traffic.wfgTitle')}</span>
                 <span className={`font-mono font-bold ${activeCycle ? 'text-jindo-alert' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                  {activeCycle ? `CYCLE: ${activeCycle.join(' → ')}` : 'ACYCLIC (0 Deadlocks)'}
+                  {activeCycle
+                    ? t(lang, 'service.traffic.cycle', { cycle: activeCycle.join(' → ') })
+                    : t(lang, 'service.traffic.acyclic')}
                 </span>
               </div>
               <div className="h-44 rounded-2xl bg-jm-cardMuted border border-jm-border flex items-center justify-center">
@@ -370,9 +387,9 @@ export const ServiceLayerPanel: React.FC = () => {
 
             <div className="space-y-2">
               <div className="text-xs font-bold text-jm-textSub flex justify-between">
-                <span>Active Segment Permits & Deadlock Log</span>
+                <span>{t(lang, 'service.traffic.permitsTitle')}</span>
                 <span className="font-mono text-amber-600 dark:text-amber-300 font-bold">
-                  Resolved: {snapshot.kpi.deadlockResolvedCount}
+                  {t(lang, 'service.traffic.resolved', { count: snapshot.kpi.deadlockResolvedCount })}
                 </span>
               </div>
               <div className="max-h-44 overflow-y-auto bg-jm-cardMuted border border-jm-border rounded-2xl p-3 space-y-1 font-mono text-[11px]">
@@ -384,7 +401,12 @@ export const ServiceLayerPanel: React.FC = () => {
                 ))}
                 {snapshot.traffic.deadlockLog.slice(-5).map((dl, idx) => (
                   <div key={idx} className="text-amber-600 dark:text-amber-300 border-t border-jm-border pt-1">
-                    [t={Math.round(dl.t)}s] Cycle [{dl.cycle.join('→')}] → Yield {dl.yielder} to {dl.retreatNode}
+                    {t(lang, 'service.traffic.deadlockEntry', {
+                      t: Math.round(dl.t),
+                      cycle: dl.cycle.join('→'),
+                      yielder: dl.yielder,
+                      node: dl.retreatNode ?? '',
+                    })}
                   </div>
                 ))}
               </div>
@@ -396,7 +418,7 @@ export const ServiceLayerPanel: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="text-xs font-bold text-jm-textSub">
-                Elevator Cars & Wait Prediction W_wait (MAE: {snapshot.kpi.elevatorPredMaeMin} min)
+                {t(lang, 'service.monitor.elevTitle', { mae: snapshot.kpi.elevatorPredMaeMin })}
               </div>
               <div className="space-y-2">
                 {snapshot.elevators.map((el) => {
@@ -409,19 +431,27 @@ export const ServiceLayerPanel: React.FC = () => {
                         <div className="font-bold text-jm-text flex items-center gap-1.5">
                           <span>{el.id}</span>
                           {el.isolationCapable && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-pink-500/15 text-pink-600 text-[10px]">ISO</span>
+                            <span className="px-1.5 py-0.5 rounded-full bg-pink-500/15 text-pink-600 text-[10px]">
+                              {t(lang, 'common.isoBadge')}
+                            </span>
                           )}
                           <span className="text-jindo-blue font-mono">@ {el.floor}</span>
-                          <span className="text-[11px] text-jm-textMuted">({el.motionState}, {el.door})</span>
+                          <span className="text-[11px] text-jm-textMuted">
+                            ({tElevMotion(lang, el.motionState)}, {tElevDoor(lang, el.door)})
+                          </span>
                         </div>
                         <div className="text-[11px] text-jm-textMuted mt-0.5">
-                          Hall Queues: 🛏 {totalBeds} beds · 👤 {totalPpl} ppl · Cycle {el.estimatedCycleMin.toFixed(2)}m
+                          {t(lang, 'service.monitor.hallQueue', {
+                            beds: totalBeds,
+                            ppl: totalPpl,
+                            cycle: el.estimatedCycleMin.toFixed(2),
+                          })}
                         </div>
                       </div>
                       <div className="text-right font-mono">
-                        <div className="text-[10px] text-jm-textMuted">Max W_wait</div>
+                        <div className="text-[10px] text-jm-textMuted">{t(lang, 'service.monitor.maxWait')}</div>
                         <div className={`font-extrabold ${maxPred > 4 ? 'text-jindo-alert' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                          {maxPred.toFixed(2)} min
+                          {t(lang, 'unit.min', { val: maxPred.toFixed(2) })}
                         </div>
                       </div>
                     </div>
@@ -431,7 +461,7 @@ export const ServiceLayerPanel: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-bold text-jm-textSub">CCTV Zone Crowd Density ρ</div>
+              <div className="text-xs font-bold text-jm-textSub">{t(lang, 'service.monitor.cctvTitle')}</div>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
                 {snapshot.map.cameraZones.slice(0, 12).map((z) => {
                   const rho = snapshot.crowdRhoByZone[z.id] ?? 0;

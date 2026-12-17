@@ -10,7 +10,7 @@ import type {
   SimCommand,
   Snapshot,
 } from '../engine/types';
-import type { Lang } from '../i18n';
+import { t, type Lang } from '../i18n';
 import hospitalGraph from '../data/hospital/graph.json';
 import s1Json from '../data/scenarios/S1.json';
 import s2Json from '../data/scenarios/S2.json';
@@ -77,6 +77,7 @@ interface SimStoreState {
   selectedTaskId?: string;
   floorMode: FloorMode;
   focusedFloor: string;
+  floorSpacingScale: number;
   sceneStyle: SceneStyle;
   layers: LayerFlags;
   cameraPreset: CameraPreset;
@@ -111,6 +112,8 @@ interface SimStoreState {
   selectTask: (taskId?: string) => void;
   setFloorMode: (fm: FloorMode) => void;
   setFocusedFloor: (floor: string) => void;
+  setFloorSpacingScale: (scale: number) => void;
+  toggleExplodeFloors: () => void;
   setSceneStyle: (st: SceneStyle) => void;
   toggleLayer: (k: keyof LayerFlags) => void;
   triggerCameraPreset: (preset: CameraPreset) => void;
@@ -225,8 +228,17 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     typeof window !== 'undefined' && window.localStorage?.getItem('jm-theme') === 'dark' ? 'dark' : 'light';
   const initialLayout: LayoutMode =
     typeof window !== 'undefined' && window.localStorage?.getItem('jm-layout') === 'allinone' ? 'allinone' : 'paged';
+  const savedLang = typeof window !== 'undefined' ? window.localStorage?.getItem('jm-lang') : null;
+  const initialLang: Lang = savedLang === 'zh-TW' || savedLang === 'zh-CN' || savedLang === 'en' ? savedLang : 'en';
+  const applyLangToDocument = (l: Lang) => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = l;
+      document.title = `${t(l, 'app.title')} · ${t(l, 'app.subtitle')}`;
+    }
+  };
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = initialTheme;
+    applyLangToDocument(initialLang);
   }
 
   return {
@@ -236,7 +248,7 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     seed: SCENARIOS.S1.seed,
     scenarioId: 'S1',
     mode: 'smart',
-    lang: 'en', // Default English per user instruction
+    lang: initialLang,
     urlView: urlInfo.view,
     urlWard: urlInfo.ward,
     isHost: !isSecondaryTab,
@@ -257,6 +269,7 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     selectedTaskId: undefined,
     floorMode: 'all',
     focusedFloor: 'F1',
+    floorSpacingScale: 1.0,
     sceneStyle: 'architectural',
     layers: {
       routes: true,
@@ -270,7 +283,11 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     bgRatePerHour: 0,
     moduleActivity: { tasks: 0, dispatch: 0, path: 0, traffic: 0, monitor: 0 },
 
-    setLang: (lang) => set({ lang }),
+    setLang: (lang) => {
+      applyLangToDocument(lang);
+      if (typeof window !== 'undefined') window.localStorage?.setItem('jm-lang', lang);
+      set({ lang });
+    },
     setTheme: (theme) => {
       if (typeof document !== 'undefined') document.documentElement.dataset.theme = theme;
       if (typeof window !== 'undefined') window.localStorage?.setItem('jm-theme', theme);
@@ -351,6 +368,10 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     },
     setFloorMode: (floorMode) => set({ floorMode }),
     setFocusedFloor: (focusedFloor) => set({ focusedFloor }),
+    setFloorSpacingScale: (scale) =>
+      set({ floorSpacingScale: Math.min(6, Math.max(1, Math.round(scale * 10) / 10)) }),
+    toggleExplodeFloors: () =>
+      set((s) => ({ floorSpacingScale: s.floorSpacingScale <= 1.2 ? 4.0 : 1.0 })),
     setSceneStyle: (sceneStyle) => set({ sceneStyle }),
     toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
     triggerCameraPreset: (cameraPreset) =>

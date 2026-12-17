@@ -65,7 +65,7 @@ export const TopBar: React.FC = () => {
     return (
       <div className="fixed top-3 right-3 z-50 flex items-center gap-2">
         <span className="px-3 py-1.5 rounded-full jm-glass text-xs font-mono font-bold text-jm-text">
-          {snapshot.clockStr} · {speed}× · {mode.toUpperCase()}
+          {snapshot.clockStr} · {speed}× · {t(lang, `topbar.mode.${mode}`)}
         </span>
         <button
           onClick={() => setRecordingMode(false)}

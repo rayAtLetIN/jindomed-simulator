@@ -7,23 +7,27 @@ import { floorYMeters } from './coords';
 
 interface FloorPlaneProps {
   floor: FloorDef;
+  floors: FloorDef[];
   edges: MapEdge[];
   nodeMap: Map<string, MapNode>;
   opacity: number;
   visible: boolean;
   sceneStyle: SceneStyle;
   showNodes: boolean;
+  floorSpacingScale: number;
   onSelectFloor: () => void;
 }
 
 const FloorPlane: React.FC<FloorPlaneProps> = ({
   floor,
+  floors,
   edges,
   nodeMap,
   opacity,
   visible,
   sceneStyle,
   showNodes,
+  floorSpacingScale,
   onSelectFloor,
 }) => {
   const tex = useTexture(`./${floor.image}`);
@@ -36,7 +40,7 @@ const FloorPlane: React.FC<FloorPlaneProps> = ({
   const heightM = (imgH * floor.mmPerPx) / 1000;
   const cx = (floor.offset[0] + (imgW * floor.mmPerPx) / 2) / 1000;
   const cz = (floor.offset[1] + (imgH * floor.mmPerPx) / 2) / 1000;
-  const yM = ((floor.z - 1) * floor.heightMm) / 1000;
+  const yM = floorYMeters(floor.id, floors, floorSpacingScale);
 
   // Auto-generate low translucent corridor guide walls along floor edges in Architectural 3D mode
   const wallSegments = useMemo(() => {
@@ -193,6 +197,7 @@ interface FloorStackProps {
   focusedFloor: string;
   sceneStyle: SceneStyle;
   showNodes: boolean;
+  floorSpacingScale: number;
   isDarkScene?: boolean;
   onSelectFloor: (floorId: string) => void;
 }
@@ -203,6 +208,7 @@ export const FloorStack: React.FC<FloorStackProps> = ({
   focusedFloor,
   sceneStyle,
   showNodes,
+  floorSpacingScale,
   isDarkScene = false,
   onSelectFloor,
 }) => {
@@ -229,12 +235,14 @@ export const FloorStack: React.FC<FloorStackProps> = ({
           <FloorPlane
             key={floor.id}
             floor={floor}
+            floors={map.floors}
             edges={map.edges}
             nodeMap={nodeMap}
             opacity={opacity}
             visible={visible}
             sceneStyle={sceneStyle}
             showNodes={showNodes}
+            floorSpacingScale={floorSpacingScale}
             onSelectFloor={() => onSelectFloor(floor.id)}
           />
         );
@@ -242,7 +250,7 @@ export const FloorStack: React.FC<FloorStackProps> = ({
       {/* Ground reference grid below 1F */}
       <gridHelper
         args={[240, 24, isDarkScene ? '#1e3a6e' : '#bfd0e6', isDarkScene ? '#0d1b38' : '#d5e2f2']}
-        position={[88, floorYMeters('F1', map.floors) - 0.35, 58]}
+        position={[88, floorYMeters('F1', map.floors, floorSpacingScale) - 0.35, 58]}
       />
     </group>
   );

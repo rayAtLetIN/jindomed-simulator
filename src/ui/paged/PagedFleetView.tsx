@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Home, LayoutGrid, List, LocateFixed, OctagonAlert } from 'lucide-react';
 import { useSimStore } from '../../store/simStore';
-import { t } from '../../i18n';
+import { t, tFloor, tRobotState, tRouteExplain, tStatus } from '../../i18n';
 
 export const PagedFleetView: React.FC = () => {
   const {
@@ -40,7 +40,11 @@ export const PagedFleetView: React.FC = () => {
         <div>
           <h1 className="text-2xl font-extrabold text-jm-text">{t(lang, 'rail.fleet')}</h1>
           <p className="text-xs text-jm-textMuted mt-0.5">
-            {snapshot.robots.length} robots · Avg Battery {avgBatt}% · Utilization {snapshot.kpi.robotUtilizationPct}%
+            {t(lang, 'fleet.summary', {
+              count: snapshot.robots.length,
+              avgBatt,
+              util: snapshot.kpi.robotUtilizationPct,
+            })}
           </p>
         </div>
 
@@ -98,12 +102,12 @@ export const PagedFleetView: React.FC = () => {
                     <span className="text-lg font-extrabold text-jm-text">{r.id}</span>
                     {r.isolationCapable && (
                       <span className="px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-600 dark:text-pink-300 text-[10px] font-bold">
-                        ISO
+                        {t(lang, 'common.isoBadge')}
                       </span>
                     )}
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-jindo-accentSoft text-jindo-blue text-xs font-bold">
-                    {r.state}
+                    {tRobotState(lang, r.state)}
                   </span>
                 </div>
                 <div className="h-2 rounded-full bg-jm-pill overflow-hidden">
@@ -113,12 +117,12 @@ export const PagedFleetView: React.FC = () => {
                   />
                 </div>
                 <div className="flex justify-between text-xs text-jm-textSub">
-                  <span>Floor: <b>{r.floor}</b></span>
-                  <span>Battery: <b>{Math.round(r.battery)}%</b></span>
-                  <span>Dist: <b>{((r.loadedDistanceMm + r.emptyDistanceMm) / 1e6).toFixed(2)} km</b></span>
+                  <span>{t(lang, 'fleet.floor')} <b>{tFloor(lang, r.floor)}</b></span>
+                  <span>{t(lang, 'fleet.battery')} <b>{Math.round(r.battery)}%</b></span>
+                  <span>{t(lang, 'fleet.distance')} <b>{((r.loadedDistanceMm + r.emptyDistanceMm) / 1e6).toFixed(2)} km</b></span>
                 </div>
                 <div className="text-xs text-jm-textMuted truncate">
-                  {rTask ? `${rTask.originLabel} → ${rTask.destLabel}` : 'Standby / Ready for dispatch'}
+                  {rTask ? `${rTask.originLabel} → ${rTask.destLabel}` : t(lang, 'fleet.standbyReady')}
                 </div>
               </div>
             );
@@ -141,7 +145,7 @@ export const PagedFleetView: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-base font-extrabold text-jm-text">{r.id}</span>
                     <span className="px-2.5 py-0.5 rounded-full bg-jindo-accentSoft text-jindo-blue text-xs font-bold">
-                      {r.state}
+                      {tRobotState(lang, r.state)}
                     </span>
                   </div>
                   <div className="h-1.5 rounded-full bg-jm-pill overflow-hidden">
@@ -151,8 +155,8 @@ export const PagedFleetView: React.FC = () => {
                     />
                   </div>
                   <div className="text-xs text-jm-textMuted flex justify-between">
-                    <span>{Math.round(r.battery)}% · {r.floor}</span>
-                    <span>{r.taskId ?? 'Idle'}</span>
+                    <span>{Math.round(r.battery)}% · {tFloor(lang, r.floor)}</span>
+                    <span>{r.taskId ?? t(lang, 'paged.idle')}</span>
                   </div>
                 </div>
               );
@@ -172,11 +176,14 @@ export const PagedFleetView: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <h2 className="text-xl font-extrabold text-jm-text">{selected.id}</h2>
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-                        {selected.state}
+                        {tRobotState(lang, selected.state)}
                       </span>
                     </div>
                     <div className="text-xs text-jm-textMuted mt-0.5">
-                      JindoBase v1 Telescoping Clamping Robot · Floor {selected.floor} · {selected.speed} m/s
+                      {t(lang, 'fleet.modelSubtitle', {
+                        floor: tFloor(lang, selected.floor),
+                        speed: selected.speed,
+                      })}
                     </div>
                   </div>
                 </div>
@@ -186,13 +193,13 @@ export const PagedFleetView: React.FC = () => {
                     <div className="text-lg font-extrabold text-jm-text font-mono">
                       {((selected.loadedDistanceMm + selected.emptyDistanceMm) / 1e6).toFixed(2)} km
                     </div>
-                    <div className="text-[11px] text-jm-textMuted">Distance</div>
+                    <div className="text-[11px] text-jm-textMuted">{t(lang, 'fleet.distance').replace(/[:：]$/, '')}</div>
                   </div>
                   <div>
                     <div className="text-lg font-extrabold text-jindo-blue font-mono">
-                      {Math.round(selected.loadedTimeS)}s
+                      {t(lang, 'unit.secShort', { val: Math.round(selected.loadedTimeS) })}
                     </div>
-                    <div className="text-[11px] text-jm-textMuted">Loaded Time</div>
+                    <div className="text-[11px] text-jm-textMuted">{t(lang, 'fleet.loadedTime')}</div>
                   </div>
                 </div>
               </div>
@@ -200,40 +207,44 @@ export const PagedFleetView: React.FC = () => {
               {/* Current Task & Hardware Telemetry */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="jm-card rounded-3xl p-5 space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted">Current Task</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted">{t(lang, 'fleet.currentTask')}</div>
                   {selTask ? (
                     <>
                       <div className="text-base font-bold text-jm-text">
                         {selTask.originLabel} → {selTask.destLabel}
                       </div>
                       <div className="text-xs text-jm-textSub">
-                        {selTask.taskId} · Priority {selTask.priority} · {selTask.status}
+                        {t(lang, 'fleet.taskMeta', {
+                          taskId: selTask.taskId,
+                          priority: selTask.priority,
+                          status: tStatus(lang, selTask.status),
+                        })}
                       </div>
                       <div className="text-xs text-jindo-blue font-medium">
-                        {selected.route?.explain ?? 'Following planned corridor'}
+                        {selected.route ? tRouteExplain(lang, selected.route) : t(lang, 'fleet.followingCorridor')}
                       </div>
                     </>
                   ) : (
-                    <div className="text-sm text-jm-textMuted">No active task assigned.</div>
+                    <div className="text-sm text-jm-textMuted">{t(lang, 'fleet.noActiveTask')}</div>
                   )}
                 </div>
 
                 <div className="jm-card rounded-3xl p-5 space-y-2 text-xs">
-                  <div className="font-bold uppercase tracking-wider text-jm-textMuted mb-1">Sensors & Docking</div>
+                  <div className="font-bold uppercase tracking-wider text-jm-textMuted mb-1">{t(lang, 'fleet.sensorsDocking')}</div>
                   <div className="flex justify-between py-1 border-b border-jm-border/60">
-                    <span className="text-jm-textSub">● Safety LiDAR (Front/Rear)</span>
-                    <span className="font-bold text-emerald-600">Normal</span>
+                    <span className="text-jm-textSub">{t(lang, 'fleet.lidar')}</span>
+                    <span className="font-bold text-emerald-600">{t(lang, 'fleet.normal')}</span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-jm-border/60">
-                    <span className="text-jm-textSub">● Telescoping Clamp Arms</span>
-                    <span className="font-bold text-jm-text">{selected.extended ? 'Extended (1.7m)' : 'Retracted (1.3m)'}</span>
+                    <span className="text-jm-textSub">{t(lang, 'fleet.clampArms')}</span>
+                    <span className="font-bold text-jm-text">{selected.extended ? t(lang, 'fleet.extended') : t(lang, 'fleet.retracted')}</span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-jm-border/60">
-                    <span className="text-jm-textSub">● Isolation Rated</span>
-                    <span className="font-bold text-jm-text">{selected.isolationCapable ? 'Yes' : 'Standard'}</span>
+                    <span className="text-jm-textSub">{t(lang, 'fleet.isolationRated')}</span>
+                    <span className="font-bold text-jm-text">{selected.isolationCapable ? t(lang, 'fleet.yes') : t(lang, 'fleet.standard')}</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-jm-textSub">● Held Traffic Locks</span>
+                    <span className="text-jm-textSub">{t(lang, 'fleet.heldLocks')}</span>
                     <span className="font-mono text-jindo-blue">{selected.nodeId}</span>
                   </div>
                 </div>

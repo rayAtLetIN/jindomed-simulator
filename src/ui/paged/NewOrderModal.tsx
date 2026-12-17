@@ -72,7 +72,7 @@ export const NewOrderModal: React.FC = () => {
       escalateReason: priority === 'P0' ? reason : undefined,
     });
     if (!res.ok) {
-      setError(res.error ?? 'Order rejected');
+      setError(res.error ?? t(lang, 'nurse.new.rejected'));
       return;
     }
     if (res.taskId) selectTask(res.taskId);
@@ -179,11 +179,11 @@ export const NewOrderModal: React.FC = () => {
                   }}
                   className="w-full rounded-xl bg-jm-cardMuted border border-jm-border px-3 py-2 text-sm font-semibold text-jm-text"
                 >
-                  <option value="exam">Exam (P2)</option>
-                  <option value="surgery">Surgery (P1)</option>
-                  <option value="transfer">Transfer (P3)</option>
-                  <option value="discharge">Discharge (P3)</option>
-                  <option value="empty_bed">Empty Bed (P4)</option>
+                  <option value="exam">{t(lang, 'taskTypeOption.exam')}</option>
+                  <option value="surgery">{t(lang, 'taskTypeOption.surgery')}</option>
+                  <option value="transfer">{t(lang, 'taskTypeOption.transfer')}</option>
+                  <option value="discharge">{t(lang, 'taskTypeOption.discharge')}</option>
+                  <option value="empty_bed">{t(lang, 'taskTypeOption.empty_bed')}</option>
                 </select>
               </div>
               <div>
@@ -203,7 +203,7 @@ export const NewOrderModal: React.FC = () => {
                       delayMin > 0 ? 'bg-jindo-blue border-jindo-blue text-white' : 'bg-jm-pill border-jm-border text-jm-text'
                     }`}
                   >
-                    +15 min
+                    {t(lang, 'nurse.new.plus15min')}
                   </button>
                 </div>
               </div>
@@ -281,9 +281,15 @@ export const NewOrderModal: React.FC = () => {
             )}
 
             <div className="p-3 rounded-2xl bg-jindo-navy text-white text-xs flex items-center gap-2.5">
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-[10px]">AUTO</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-[10px] shrink-0">
+                {t(lang, 'paged.autoShort')}
+              </span>
               <span>
-                {activeBed?.bedId} → {activeDest?.dept} ({activeDest?.floor}) · JindoCloud will assign the optimal robot & elevator automatically.
+                {t(lang, 'newOrder.autoAssignHint', {
+                  bed: activeBed?.bedId ?? '',
+                  dept: activeDest?.dept ?? '',
+                  floor: activeDest?.floor ?? '',
+                })}
               </span>
             </div>
 

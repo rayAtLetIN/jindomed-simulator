@@ -14,7 +14,7 @@ import {
   Pause,
 } from 'lucide-react';
 import { useSimStore } from '../../store/simStore';
-import { t, tArr } from '../../i18n';
+import { t, tArr, tDecisionReason, tFloor, tRouteExplain, tStatus } from '../../i18n';
 import type { Task } from '../../engine/types';
 
 const STAGES = ['QUEUED', 'TO_PICKUP', 'DOCKING', 'IN_TRANSIT', 'ARRIVED'];
@@ -116,7 +116,7 @@ export const PagedOverview: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-xs font-semibold text-jm-textMuted uppercase tracking-wider">
-            {t(lang, 'app.hospitalName')} · {snapshot.scenarioId.toUpperCase()}
+            {t(lang, 'app.hospitalName')} · {t(lang, `topbar.scenario.${snapshot.scenarioId}`)}
           </div>
           <h1 className="text-2xl font-extrabold text-jm-text tracking-tight">
             {t(lang, 'rail.overview')}
@@ -138,8 +138,8 @@ export const PagedOverview: React.FC = () => {
             <input
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Bed / Dept..."
-              className="bg-transparent text-xs text-jm-text w-24 focus:outline-none"
+              placeholder={t(lang, 'paged.searchPlaceholder')}
+              className="bg-transparent text-xs text-jm-text w-28 focus:outline-none"
             />
           </div>
           <button
@@ -161,14 +161,14 @@ export const PagedOverview: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 rounded-2xl bg-jm-cardMuted">
               <div className="text-2xl font-extrabold text-jm-text">{snapshot.kpi.completedTasks}</div>
-              <div className="text-xs text-jm-textMuted">Completed</div>
+              <div className="text-xs text-jm-textMuted">{t(lang, 'kpi.completed')}</div>
             </div>
             <div className="p-3 rounded-2xl bg-jm-cardMuted">
-              <div className="text-2xl font-extrabold text-jindo-blue">{snapshot.kpi.avgCompletionMin}m</div>
+              <div className="text-2xl font-extrabold text-jindo-blue">{t(lang, 'unit.minShort', { val: snapshot.kpi.avgCompletionMin })}</div>
               <div className="text-xs text-jm-textMuted">{t(lang, 'kpi.avgCompletion')}</div>
             </div>
             <div className="p-3 rounded-2xl bg-jm-cardMuted">
-              <div className="text-2xl font-extrabold text-emerald-600">{snapshot.kpi.elevatorPredMaeMin}m</div>
+              <div className="text-2xl font-extrabold text-emerald-600">{t(lang, 'unit.minShort', { val: snapshot.kpi.elevatorPredMaeMin })}</div>
               <div className="text-xs text-jm-textMuted">{t(lang, 'kpi.elevMae')}</div>
             </div>
             <div className="p-3 rounded-2xl bg-jm-cardMuted">
@@ -181,11 +181,11 @@ export const PagedOverview: React.FC = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-xs text-jm-textMuted border-b border-jm-border text-left">
-                    <th className="py-2">Task</th>
-                    <th>Bed</th>
-                    <th>Route</th>
-                    <th>Robot</th>
-                    <th>Duration</th>
+                    <th className="py-2">{t(lang, 'table.task')}</th>
+                    <th>{t(lang, 'table.bed')}</th>
+                    <th>{t(lang, 'table.route')}</th>
+                    <th>{t(lang, 'table.robot')}</th>
+                    <th>{t(lang, 'table.duration')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -196,7 +196,7 @@ export const PagedOverview: React.FC = () => {
                       <td>{tk.originLabel} → {tk.destLabel}</td>
                       <td className="font-semibold text-jindo-blue">{tk.robotId}</td>
                       <td className="font-mono">
-                        {tk.completedAt ? `${((tk.completedAt - tk.requestedAt) / 60).toFixed(1)} min` : '—'}
+                        {tk.completedAt ? t(lang, 'unit.min', { val: ((tk.completedAt - tk.requestedAt) / 60).toFixed(1) }) : '—'}
                       </td>
                     </tr>
                   ))}
@@ -227,7 +227,7 @@ export const PagedOverview: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    {heroTask.status} {heroRobot ? `· ${heroRobot.id}` : ''}
+                    {tStatus(lang, heroTask.status)} {heroRobot ? `· ${heroRobot.id}` : ''}
                   </span>
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${
@@ -255,11 +255,17 @@ export const PagedOverview: React.FC = () => {
                 <div className="flex items-baseline gap-3 mt-1">
                   <span className="text-4xl font-extrabold text-jm-text tracking-tight">
                     {heroTask.predictedEtaS
-                      ? `${Math.max(1, Math.ceil(heroTask.predictedEtaS / 60))} min`
-                      : heroTask.status}
+                      ? t(lang, 'unit.min', { val: Math.max(1, Math.ceil(heroTask.predictedEtaS / 60)) })
+                      : tStatus(lang, heroTask.status)}
                   </span>
                   <span className="text-sm text-jm-textMuted">
-                    {heroRobot ? `Floor ${heroRobot.floor} · ${heroRobot.speed} m/s · 🔋 ${Math.round(heroRobot.battery)}%` : ''}
+                    {heroRobot
+                      ? t(lang, 'paged.robotTelemetry', {
+                          floor: tFloor(lang, heroRobot.floor),
+                          speed: heroRobot.speed,
+                          battery: Math.round(heroRobot.battery),
+                        })
+                      : ''}
                   </span>
                 </div>
               </div>
@@ -273,15 +279,17 @@ export const PagedOverview: React.FC = () => {
                   <span>{heroTask.originLabel}</span>
                   <span className="px-2.5 py-0.5 rounded-full bg-jindo-accentSoft text-jindo-blue font-bold">
                     {heroRobot?.route?.legs.find((l) => l.elevatorId)?.elevatorId
-                      ? `Elevator ${heroRobot.route.legs.find((l) => l.elevatorId)!.elevatorId}`
+                      ? t(lang, 'paged.elevatorVia', {
+                          id: heroRobot.route.legs.find((l) => l.elevatorId)!.elevatorId!,
+                        })
                       : heroTask.originLabel.slice(0, 1) === heroTask.destLabel.match(/F(\d)/)?.[1]
-                        ? 'Same-Floor Route'
-                        : 'Multi-Floor Route'}
+                        ? t(lang, 'paged.sameFloorRoute')
+                        : t(lang, 'paged.multiFloorRoute')}
                   </span>
                   <span>{heroTask.destLabel}</span>
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-jindo-blue font-semibold">
-                  <span>{heroRobot?.route?.explain ?? 'Optimal route calculated by JindoCloud A*'}</span>
+                  <span>{heroRobot?.route ? tRouteExplain(lang, heroRobot.route) : t(lang, 'paged.routeDefault')}</span>
                   <span className="flex items-center gap-0.5 shrink-0">
                     3D <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
@@ -305,7 +313,7 @@ export const PagedOverview: React.FC = () => {
                             idx <= curIdx ? 'text-jm-text' : 'text-jm-textMuted'
                           }`}
                         >
-                          {st.replace('_', ' ')}
+                          {t(lang, `stage.${st}`)}
                         </div>
                       </div>
                     );
@@ -321,7 +329,7 @@ export const PagedOverview: React.FC = () => {
                   </span>
                   <div className="text-sm leading-relaxed space-y-0.5">
                     {heroDecision.reasons.map((r, i) => (
-                      <div key={i}>{r}</div>
+                      <div key={i}>{tDecisionReason(lang, r, heroDecision.reasonEntries?.[i])}</div>
                     ))}
                   </div>
                 </div>
@@ -339,8 +347,8 @@ export const PagedOverview: React.FC = () => {
                       className="px-3.5 py-2.5 rounded-xl bg-jm-cardMuted flex items-center justify-between text-xs"
                     >
                       <span className="text-jm-textSub truncate pr-2">
-                        <b className="font-mono text-jm-text mr-1.5">{Math.round(d.t)}s</b>
-                        {d.taskId} → {d.robotId}: {d.reasons[0]}
+                        <b className="font-mono text-jm-text mr-1.5">{t(lang, 'unit.secShort', { val: Math.round(d.t) })}</b>
+                        {d.taskId} → {d.robotId}: {tDecisionReason(lang, d.reasons[0], d.reasonEntries?.[0])}
                       </span>
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
                         {t(lang, 'paged.executed')}
@@ -386,13 +394,13 @@ export const PagedOverview: React.FC = () => {
                           <div className="min-w-0">
                             <div className="text-sm font-bold text-jm-text truncate">→ {tk.destLabel}</div>
                             <div className="text-xs text-jm-textMuted">
-                              {tk.robotId ?? 'Dispatching...'} · {tk.priority}
+                              {tk.robotId ?? t(lang, 'paged.dispatching')} · {tk.priority}
                             </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
-                            {tk.status}
+                            {tStatus(lang, tk.status)}
                           </span>
                           <button
                             onClick={(e) => {
@@ -408,10 +416,10 @@ export const PagedOverview: React.FC = () => {
 
                       {isExp && (
                         <div className="mt-3 pt-2.5 border-t border-jm-border grid grid-cols-2 gap-1.5 text-xs text-jm-textSub">
-                          <div>Task ID: <b className="font-mono">{tk.taskId}</b></div>
-                          <div>Score: <b className="font-mono">{Math.round(tk.dynamicScore ?? 0)}</b></div>
-                          <div>Origin: <b>{tk.originLabel}</b></div>
-                          <div>ETA: <b>{tk.predictedEtaS ? `${Math.ceil(tk.predictedEtaS / 60)}m` : 'Calculating'}</b></div>
+                          <div>{t(lang, 'paged.taskId')} <b className="font-mono">{tk.taskId}</b></div>
+                          <div>{t(lang, 'paged.score')} <b className="font-mono">{Math.round(tk.dynamicScore ?? 0)}</b></div>
+                          <div>{t(lang, 'paged.origin')} <b>{tk.originLabel}</b></div>
+                          <div>{t(lang, 'paged.eta')} <b>{tk.predictedEtaS ? t(lang, 'unit.minShort', { val: Math.ceil(tk.predictedEtaS / 60) }) : t(lang, 'paged.calculating')}</b></div>
                         </div>
                       )}
                     </div>
@@ -429,7 +437,7 @@ export const PagedOverview: React.FC = () => {
                 {t(lang, 'paged.readiness')}
               </h2>
               {readyTask && (
-                <span className="text-xs font-bold text-jindo-blue">{readyTask.status}</span>
+                <span className="text-xs font-bold text-jindo-blue">{tStatus(lang, readyTask.status)}</span>
               )}
             </div>
 
@@ -437,18 +445,21 @@ export const PagedOverview: React.FC = () => {
               <div className="space-y-2.5">
                 {/* Auto-verified bed QR + docking status */}
                 <div className="px-3.5 py-2.5 rounded-xl bg-jm-cardMuted flex items-center justify-between text-xs">
-                  <span className="text-jm-textSub font-medium">Bed QR / NFC Match</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">Auto ✓</span>
+                  <span className="text-jm-textSub font-medium">{t(lang, 'paged.bedQrMatch')}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">{t(lang, 'paged.autoVerified')}</span>
                 </div>
 
                 {(readyTask.status === 'DOCKING' || readyTask.status === 'READY') && (
                   <>
                     <div className="px-3.5 py-2.5 rounded-xl bg-jm-cardMuted flex items-center justify-between text-xs">
                       <span className="text-jm-textSub font-medium">
-                        Docking Step {(readyTask.dockingStep ?? 0) + 1}/7: {dockSteps[readyTask.dockingStep ?? 0]}
+                        {t(lang, 'paged.dockingStep', {
+                          step: (readyTask.dockingStep ?? 0) + 1,
+                          label: dockSteps[readyTask.dockingStep ?? 0] ?? '',
+                        })}
                       </span>
                       <span className="text-jindo-blue font-bold">
-                        {readyTask.status === 'READY' ? 'Locked ✓' : 'In Progress'}
+                        {readyTask.status === 'READY' ? t(lang, 'paged.locked') : t(lang, 'paged.inProgress')}
                       </span>
                     </div>
 
@@ -460,7 +471,7 @@ export const PagedOverview: React.FC = () => {
                           readyTask.brakeReleased ? 'bg-emerald-600 text-white' : 'bg-jindo-navy text-white'
                         }`}
                       >
-                        {readyTask.brakeReleased ? 'Done ✓' : 'Confirm'}
+                        {readyTask.brakeReleased ? t(lang, 'paged.doneCheck') : t(lang, 'paged.confirm')}
                       </button>
                     </div>
 
@@ -475,7 +486,7 @@ export const PagedOverview: React.FC = () => {
                             readyTask.escortArrived ? 'bg-emerald-600 text-white' : 'bg-jindo-navy text-white'
                           }`}
                         >
-                          {readyTask.escortArrived ? 'Present ✓' : 'Assign Me'}
+                          {readyTask.escortArrived ? t(lang, 'paged.presentCheck') : t(lang, 'paged.assignMe')}
                         </button>
                       </div>
                     )}
@@ -512,7 +523,7 @@ export const PagedOverview: React.FC = () => {
                       className="flex-1 py-2.5 rounded-2xl bg-jindo-alert text-white font-bold text-xs flex items-center justify-center gap-1.5"
                     >
                       <OctagonAlert className="w-3.5 h-3.5" />
-                      Stop
+                      {t(lang, 'paged.stop')}
                     </button>
                   </div>
                 )}
@@ -554,13 +565,13 @@ export const PagedOverview: React.FC = () => {
               onClick={() => quickDispatchTo('CT-1')}
               className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-medium"
             >
-              Quick Order → Radiology CT-1
+              {t(lang, 'paged.quickOrderCt')}
             </button>
             <button
               onClick={() => quickDispatchTo('US-3F')}
               className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-medium"
             >
-              Quick Order → Ultrasound 3F
+              {t(lang, 'paged.quickOrderUs')}
             </button>
           </div>
         )}

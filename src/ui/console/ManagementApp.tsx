@@ -10,7 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useSimStore } from '../../store/simStore';
-import { t } from '../../i18n';
+import { t, tFloor, tRobotState, tStatus } from '../../i18n';
 
 export const ManagementApp: React.FC = () => {
   const {
@@ -120,21 +120,23 @@ export const ManagementApp: React.FC = () => {
                     {tk.priority}
                   </span>
                   <span className="font-mono font-bold text-jm-text">{tk.taskId}</span>
-                  <span className="text-[11px] text-jindo-blue font-mono font-bold">S={Math.round(tk.dynamicScore ?? 0)}</span>
+                  <span className="text-[11px] text-jindo-blue font-mono font-bold">
+                    {t(lang, 'console.scoreShort', { score: Math.round(tk.dynamicScore ?? 0) })}
+                  </span>
                 </div>
                 <div className="text-xs text-jm-textSub truncate mt-0.5">
                   {tk.originLabel} → {tk.destLabel}
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <span className="px-2 py-0.5 rounded-full bg-jm-pill text-[10px] text-jindo-blue font-bold">{tk.status}</span>
+                <span className="px-2 py-0.5 rounded-full bg-jm-pill text-[10px] text-jindo-blue font-bold">{tStatus(lang, tk.status)}</span>
                 {tk.priority !== 'P0' && !['DONE', 'CANCELLED'].includes(tk.status) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       sendCommand({ type: 'OVERRIDE_PRIORITY', taskId: tk.taskId, priority: 'P0', reason: 'Dispatcher Escalation' });
                     }}
-                    title="Escalate to P0"
+                    title={t(lang, 'console.escalateP0')}
                     className="p-1.5 rounded-lg bg-red-500/15 hover:bg-jindo-alert text-jindo-alert hover:text-white"
                   >
                     <ShieldAlert className="w-3.5 h-3.5" />
@@ -161,13 +163,13 @@ export const ManagementApp: React.FC = () => {
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="font-extrabold text-jm-text">{r.id}</span>
-                  {r.isolationCapable && <span className="px-1.5 py-0.5 rounded-full bg-pink-500/15 text-pink-600 text-[10px] font-bold">ISO</span>}
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-jindo-accentSoft text-jindo-blue font-bold">{r.state}</span>
-                  <span className="text-[11px] text-jm-textMuted">{r.floor}</span>
+                  {r.isolationCapable && <span className="px-1.5 py-0.5 rounded-full bg-pink-500/15 text-pink-600 text-[10px] font-bold">{t(lang, 'common.isoBadge')}</span>}
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-jindo-accentSoft text-jindo-blue font-bold">{tRobotState(lang, r.state)}</span>
+                  <span className="text-[11px] text-jm-textMuted">{tFloor(lang, r.floor)}</span>
                 </div>
                 <div className="text-[11px] text-jm-textMuted flex items-center gap-2 mt-0.5">
                   <span className="flex items-center gap-0.5"><Battery className="w-3.5 h-3.5 text-emerald-500" /> {Math.round(r.battery)}%</span>
-                  <span>{r.taskId ?? 'No task'}</span>
+                  <span>{r.taskId ?? t(lang, 'console.noTask')}</span>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -178,7 +180,7 @@ export const ManagementApp: React.FC = () => {
                     triggerCameraPreset(3);
                   }}
                   className="p-1.5 rounded-xl bg-jm-pill hover:bg-jm-accentSoft text-jindo-blue"
-                  title="Locate in 3D"
+                  title={t(lang, 'paged.locate3d')}
                 >
                   <LocateFixed className="w-3.5 h-3.5" />
                 </button>
@@ -190,7 +192,7 @@ export const ManagementApp: React.FC = () => {
                     }}
                     className="px-2 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-bold"
                   >
-                    Clear
+                    {t(lang, 'console.clearEstopShort')}
                   </button>
                 ) : (
                   <button
@@ -199,7 +201,7 @@ export const ManagementApp: React.FC = () => {
                       sendCommand({ type: 'ROBOT_ESTOP', robotId: r.id, durationS: 120 });
                     }}
                     className="p-1.5 rounded-xl bg-red-500/15 hover:bg-jindo-alert text-jindo-alert hover:text-white"
-                    title="E-Stop"
+                    title={t(lang, 'paged.estop')}
                   >
                     <OctagonAlert className="w-3.5 h-3.5" />
                   </button>
@@ -211,7 +213,7 @@ export const ManagementApp: React.FC = () => {
                       sendCommand({ type: 'ROBOT_SEND_HOME', robotId: r.id });
                     }}
                     className="p-1.5 rounded-xl bg-jm-pill hover:bg-jm-accentSoft text-jm-textSub"
-                    title="Send Home"
+                    title={t(lang, 'paged.sendHome')}
                   >
                     <Home className="w-3.5 h-3.5" />
                   </button>
@@ -230,7 +232,7 @@ export const ManagementApp: React.FC = () => {
         </div>
         <div className="space-y-1.5 max-h-36 overflow-y-auto">
           {snapshot.alerts.length === 0 ? (
-            <div className="text-xs text-jm-textMuted">No active alerts</div>
+            <div className="text-xs text-jm-textMuted">{t(lang, 'console.noAlerts')}</div>
           ) : (
             snapshot.alerts.slice(0, 12).map((al) => (
               <div

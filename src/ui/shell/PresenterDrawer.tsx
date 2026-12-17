@@ -105,8 +105,8 @@ export const PresenterDrawer: React.FC = () => {
 
       <div className="space-y-1.5 border-t border-jm-border pt-3 text-xs">
         <div className="flex justify-between text-jm-textSub font-medium">
-          <span>Background Orders / hr (Free Mode)</span>
-          <span className="font-mono font-bold text-jindo-blue">{bgRatePerHour}/hr</span>
+          <span>{t(lang, 'presenter.bgRate')}</span>
+          <span className="font-mono font-bold text-jindo-blue">{t(lang, 'presenter.perHour', { rate: bgRatePerHour })}</span>
         </div>
         <input
           type="range"
@@ -121,16 +121,16 @@ export const PresenterDrawer: React.FC = () => {
 
       <div className="space-y-2.5 border-t border-jm-border pt-3 text-xs">
         <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted">
-          Engine Parameters (params.ts)
+          {t(lang, 'presenter.engineParams')}
         </div>
         {(
           [
-            { key: 'alpha', label: 'Congestion α', min: 0, max: 4, step: 0.1, val: p.alpha },
-            { key: 'beta', label: 'Turn Penalty β (s)', min: 0, max: 10, step: 0.5, val: p.beta },
-            { key: 'wP', label: 'Priority Weight w_p', min: 0, max: 8, step: 0.5, val: p.wP },
-            { key: 'kAgePerMin', label: 'Aging k_age (/min)', min: 0, max: 15, step: 1, val: p.kAgePerMin },
-            { key: 'replanLagThresholdS', label: 'Replan Lag (s)', min: 5, max: 60, step: 5, val: p.replanLagThresholdS },
-            { key: 'speedLoaded', label: 'Loaded Speed (m/s)', min: 0.3, max: 1.0, step: 0.05, val: p.speedLoaded },
+            { key: 'alpha', label: t(lang, 'presenter.param.alpha'), min: 0, max: 4, step: 0.1, val: p.alpha },
+            { key: 'beta', label: t(lang, 'presenter.param.beta'), min: 0, max: 10, step: 0.5, val: p.beta },
+            { key: 'wP', label: t(lang, 'presenter.param.wP'), min: 0, max: 8, step: 0.5, val: p.wP },
+            { key: 'kAgePerMin', label: t(lang, 'presenter.param.kAge'), min: 0, max: 15, step: 1, val: p.kAgePerMin },
+            { key: 'replanLagThresholdS', label: t(lang, 'presenter.param.replanLag'), min: 5, max: 60, step: 5, val: p.replanLagThresholdS },
+            { key: 'speedLoaded', label: t(lang, 'presenter.param.speedLoaded'), min: 0.3, max: 1.0, step: 0.05, val: p.speedLoaded },
           ] as const
         ).map((sl) => (
           <div key={sl.key} className="space-y-0.5">

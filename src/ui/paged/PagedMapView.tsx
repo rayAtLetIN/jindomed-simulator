@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { useSimStore } from '../../store/simStore';
-import { t } from '../../i18n';
+import { t, tDecisionReason, tStatus } from '../../i18n';
 import { HospitalScene } from '../scene3d/HospitalScene';
 
 export const PagedMapView: React.FC = () => {
@@ -19,7 +19,7 @@ export const PagedMapView: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       {/* Full-bleed 4-Floor 3D Hospital Scene */}
-      <HospitalScene />
+      <HospitalScene hasBottomDock />
 
       {/* Top-Left Corner Frosted Overlay (Back + Active Bed Switcher + Elevator Comparison) */}
       <div className="absolute top-3 left-3 z-30 flex flex-col gap-2.5 max-w-xs">
@@ -51,10 +51,12 @@ export const PagedMapView: React.FC = () => {
 
             <div>
               <div className="text-xs font-semibold text-jm-textSub truncate">
-                {focusTask.originLabel} → {focusTask.destLabel} · {focusRobot?.id ?? 'Pending'}
+                {focusTask.originLabel} → {focusTask.destLabel} · {focusRobot?.id ?? t(lang, 'common.pending')}
               </div>
               <div className="text-3xl font-extrabold text-jm-text mt-0.5 tabular-nums">
-                {focusTask.predictedEtaS ? `${Math.ceil(focusTask.predictedEtaS / 60)} min` : focusTask.status}
+                {focusTask.predictedEtaS
+                  ? t(lang, 'unit.min', { val: Math.max(1, Math.ceil(focusTask.predictedEtaS / 60)) })
+                  : tStatus(lang, focusTask.status)}
               </div>
             </div>
 
@@ -62,16 +64,20 @@ export const PagedMapView: React.FC = () => {
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    ✓ Chosen ({focusRobot.route.legs.find((l) => l.elevatorId)?.elevatorId ?? 'Path'})
+                    {t(lang, 'map.chosenRoute', {
+                      via: focusRobot.route.legs.find((l) => l.elevatorId)?.elevatorId ?? t(lang, 'map.path'),
+                    })}
                   </span>
-                  <span className="font-mono font-bold text-jm-text">{Math.round(focusRobot.route.totalEtaS)}s</span>
+                  <span className="font-mono font-bold text-jm-text">
+                    {t(lang, 'unit.secShort', { val: Math.round(focusRobot.route.totalEtaS) })}
+                  </span>
                 </div>
                 <div className="h-2 rounded-full bg-jm-pill overflow-hidden">
                   <div className="h-full bg-emerald-500 rounded-full" style={{ width: '52%' }} />
                 </div>
                 <div className="flex items-center justify-between gap-2 text-jm-textMuted">
                   <span>{focusRobot.route.alternatives[0].via}</span>
-                  <span className="font-mono">{focusRobot.route.alternatives[0].etaS}s</span>
+                  <span className="font-mono">{t(lang, 'unit.secShort', { val: focusRobot.route.alternatives[0].etaS })}</span>
                 </div>
                 <div className="h-2 rounded-full bg-jm-pill overflow-hidden">
                   <div className="h-full bg-jindo-alert/75 rounded-full" style={{ width: '88%' }} />
@@ -81,8 +87,10 @@ export const PagedMapView: React.FC = () => {
 
             {focusDecision && (
               <div className="p-3 rounded-2xl bg-jindo-navy text-white text-xs leading-relaxed">
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-[10px] font-bold mr-1.5">AUTO</span>
-                {focusDecision.reasons[0]}
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-[10px] font-bold mr-1.5">
+                  {t(lang, 'paged.autoShort')}
+                </span>
+                {tDecisionReason(lang, focusDecision.reasons[0], focusDecision.reasonEntries?.[0])}
               </div>
             )}
           </div>
@@ -94,17 +102,17 @@ export const PagedMapView: React.FC = () => {
         <div className="grid grid-cols-4 gap-6 flex-1 min-w-[280px]">
           <div>
             <div className="text-lg font-extrabold text-jm-text font-mono">{activeTasks.length}</div>
-            <div className="text-[11px] text-jm-textMuted">Active Orders</div>
+            <div className="text-[11px] text-jm-textMuted">{t(lang, 'map.activeOrders')}</div>
           </div>
           <div>
             <div className="text-lg font-extrabold text-jindo-blue font-mono">
               {idleRobots}/{snapshot.robots.length}
             </div>
-            <div className="text-[11px] text-jm-textMuted">Idle Robots</div>
+            <div className="text-[11px] text-jm-textMuted">{t(lang, 'map.idleRobots')}</div>
           </div>
           <div>
             <div className="text-lg font-extrabold text-emerald-600 font-mono">
-              {snapshot.kpi.elevatorPredMaeMin}m
+              {t(lang, 'unit.minShort', { val: snapshot.kpi.elevatorPredMaeMin })}
             </div>
             <div className="text-[11px] text-jm-textMuted">{t(lang, 'kpi.elevMae')}</div>
           </div>

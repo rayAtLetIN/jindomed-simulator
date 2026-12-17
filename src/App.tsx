@@ -168,7 +168,7 @@ export const App: React.FC = () => {
                     <button
                       onClick={toggleLeftCollapsed}
                       className="absolute -right-3 top-1/2 -translate-y-1/2 z-20 w-6 h-12 rounded-full jm-card text-jm-textMuted hover:text-jm-text flex items-center justify-center shadow"
-                      title="Collapse / Expand Left Panel"
+                      title={t(lang, 'app.toggleLeftPanel')}
                     >
                       {leftCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
                     </button>
@@ -239,7 +239,7 @@ export const App: React.FC = () => {
                       <button
                         onClick={toggleServiceCollapsed}
                         className="absolute right-3 top-2 z-20 p-1 rounded-lg bg-jm-pill border border-jm-border text-jm-textMuted hover:text-jm-text"
-                        title="Collapse / Expand Service Layer"
+                        title={t(lang, 'app.toggleServiceLayer')}
                       >
                         {serviceCollapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
