@@ -81,7 +81,7 @@ describe('i18n dictionaries & helpers', () => {
         key: 'decision.hungarianOptimal',
         params: { robot: 'JB-02', etaMin: 1.9, origin: '2A / 2A-01' },
       })
-    ).toBe('经匈牙利算法 C_ij 最优指派 JB-02（距 2A / 2A-01 约 1.9 分钟）');
+    ).toBe('经匈牙利算法 C_ij 指派 JB-02（距 2A / 2A-01 约 1.9 分钟）');
 
     expect(
       tCue('zh-TW', {

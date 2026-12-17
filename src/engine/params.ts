@@ -99,7 +99,7 @@ export const DEFAULT_PARAMS: Params = {
   loadedComfortMultiplier: 1.5, // Spec 6.4: 1.5x penalties when loaded
   maxLoadedSlopeDeg: 2, // Tech Doc 2.7, Spec 6.4
 
-  // Space-Time A* / WHCA* (Handbook 7.4, Spec 6.5)
+  // Rolling-Window Prioritized Space-Time A* (TD 6.4, Spec 6.5)
   timeSlotS: 1,
   stHorizonS: 120,
   goalHoldSlots: 10,

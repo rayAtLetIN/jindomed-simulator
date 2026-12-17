@@ -68,7 +68,7 @@ export const ServiceLayerPanel: React.FC = () => {
           </div>
           <span className="text-xs text-jm-textMuted font-mono">
             {t(lang, 'service.summaryBar', {
-              mode: t(lang, `topbar.mode.${snapshot.mode}`),
+              mode: t(lang, `topbar.mode.${snapshot.group ?? snapshot.mode}`),
               active: snapshot.kpi.activeTasks,
               done: snapshot.kpi.completedTasks,
             })}
@@ -276,7 +276,7 @@ export const ServiceLayerPanel: React.FC = () => {
                     </div>
                   )}
                   <div className="text-[11px] text-jm-textMuted font-mono">
-                    c(e,t) = (L/v)·(1 + α·ρ) + β·n_turn + γ·q + W_elev | α={snapshot.params.alpha}, β={snapshot.params.beta}s
+                    cost = durationS + penaltyS | durationS = L/(v/(1+α·ρ)) + W_wait + rideS | α={snapshot.params.alpha}, β={snapshot.params.beta}s
                   </div>
                 </div>
               ) : (

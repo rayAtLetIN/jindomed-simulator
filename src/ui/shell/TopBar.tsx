@@ -15,8 +15,11 @@ import {
   Wrench,
   ExternalLink,
   Gauge,
+  BookOpen,
+  FlaskConical,
 } from 'lucide-react';
 import { useSimStore, type MainView } from '../../store/simStore';
+import type { SimGroup } from '../../engine/types';
 import { t, type Lang } from '../../i18n';
 
 export const TopBar: React.FC = () => {
@@ -26,7 +29,7 @@ export const TopBar: React.FC = () => {
     speed,
     seed,
     scenarioId,
-    mode,
+    group,
     lang,
     theme,
     layoutMode,
@@ -37,7 +40,7 @@ export const TopBar: React.FC = () => {
     setSpeed,
     setSeed,
     selectScenario,
-    setMode,
+    setGroup,
     stepOnce,
     resetSim,
     setLang,
@@ -65,7 +68,7 @@ export const TopBar: React.FC = () => {
     return (
       <div className="fixed top-3 right-3 z-50 flex items-center gap-2">
         <span className="px-3 py-1.5 rounded-full jm-glass text-xs font-mono font-bold text-jm-text">
-          {snapshot.clockStr} · {speed}× · {t(lang, `topbar.mode.${mode}`)}
+          {snapshot.clockStr} · {speed}× · {t(lang, `topbar.mode.${group}`)}
         </span>
         <button
           onClick={() => setRecordingMode(false)}
@@ -182,27 +185,30 @@ export const TopBar: React.FC = () => {
         {/* Scenario Dropdown */}
         <select
           value={scenarioId}
-          onChange={(e) => selectScenario(e.target.value as 'S1' | 'S2' | 'S3' | 'free')}
+          onChange={(e) => selectScenario(e.target.value as 'S1' | 'S2' | 'S3' | 'S3b' | 'free')}
           className="max-w-[165px] bg-jm-pill border border-jm-border rounded-full px-2.5 py-1.5 text-xs font-semibold text-jm-text focus:outline-none focus:border-jindo-blue cursor-pointer"
         >
           <option value="S1">{t(lang, 'topbar.scenario.S1')}</option>
           <option value="S2">{t(lang, 'topbar.scenario.S2')}</option>
           <option value="S3">{t(lang, 'topbar.scenario.S3')}</option>
+          <option value="S3b">{t(lang, 'topbar.scenario.S3b')}</option>
           <option value="free">{t(lang, 'topbar.scenario.free')}</option>
         </select>
 
-        {/* Smart vs Baseline Dropdown */}
+        {/* Dispatch Group Dropdown (B1) */}
         <select
-          value={mode}
-          onChange={(e) => setMode(e.target.value as 'smart' | 'baseline')}
-          className={`max-w-[140px] rounded-full px-2.5 py-1.5 text-xs font-bold border focus:outline-none cursor-pointer ${
-            mode === 'smart'
+          value={group}
+          onChange={(e) => setGroup(e.target.value as SimGroup)}
+          className={`max-w-[155px] rounded-full px-2.5 py-1.5 text-xs font-bold border focus:outline-none cursor-pointer ${
+            group === 'smart'
               ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
               : 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
           }`}
         >
           <option value="smart">{t(lang, 'topbar.mode.smart')}</option>
-          <option value="baseline">{t(lang, 'topbar.mode.baseline')}</option>
+          <option value="fair_forecast">{t(lang, 'topbar.mode.fair_forecast')}</option>
+          <option value="fair_reactive">{t(lang, 'topbar.mode.fair_reactive')}</option>
+          <option value="legacy">{t(lang, 'topbar.mode.legacy')}</option>
         </select>
       </div>
 
@@ -312,6 +318,27 @@ export const TopBar: React.FC = () => {
               >
                 <ExternalLink className="w-4 h-4 text-emerald-600" />
                 <span>{t(lang, 'topbar.popoutNurse')}</span>
+              </button>
+              <div className="my-1 border-t border-jm-border" />
+              <button
+                onClick={() => {
+                  window.open('./learn/', '_blank', 'noopener');
+                  setOpenMenu(null);
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
+              >
+                <BookOpen className="w-4 h-4 text-jindo-blue" />
+                <span>{t(lang, 'topbar.openLearn')}</span>
+              </button>
+              <button
+                onClick={() => {
+                  window.open('./lab/', '_blank', 'noopener');
+                  setOpenMenu(null);
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
+              >
+                <FlaskConical className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <span>{t(lang, 'topbar.openLab')}</span>
               </button>
             </div>
           )}

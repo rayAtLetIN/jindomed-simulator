@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { SimulationEngine } from '../engine/sim';
-import { DEFAULT_PARAMS } from '../engine/params';
+import { DEFAULT_PARAMS, getDefaultSwitches } from '../engine/params';
 import type {
   MapData,
   NewTaskInput,
@@ -8,6 +8,9 @@ import type {
   RobotInit,
   ScenarioDef,
   SimCommand,
+  SimGroup,
+  SimMode,
+  SimSwitches,
   Snapshot,
 } from '../engine/types';
 import { t, type Lang } from '../i18n';
@@ -15,6 +18,7 @@ import hospitalGraph from '../data/hospital/graph.json';
 import s1Json from '../data/scenarios/S1.json';
 import s2Json from '../data/scenarios/S2.json';
 import s3Json from '../data/scenarios/S3.json';
+import s3bJson from '../data/scenarios/S3b.json';
 
 export type MainView = 'live' | 'comparison' | 'editor';
 export type ThemeMode = 'light' | 'dark';
@@ -31,6 +35,7 @@ export const SCENARIOS: Record<string, ScenarioDef> = {
   S1: s1Json as ScenarioDef,
   S2: s2Json as ScenarioDef,
   S3: s3Json as ScenarioDef,
+  S3b: s3bJson as ScenarioDef,
 };
 
 const FREE_ROBOTS: RobotInit[] = [
@@ -54,8 +59,10 @@ interface SimStoreState {
   playing: boolean;
   speed: 1 | 5 | 10 | 20;
   seed: number;
-  scenarioId: 'S1' | 'S2' | 'S3' | 'free';
+  scenarioId: 'S1' | 'S2' | 'S3' | 'S3b' | 'free';
   mode: 'smart' | 'baseline';
+  group: SimGroup;
+  switches: SimSwitches;
   lang: Lang;
   urlView: UrlViewMode;
   urlWard?: string;
@@ -103,8 +110,10 @@ interface SimStoreState {
   setPlaying: (playing: boolean) => void;
   setSpeed: (speed: 1 | 5 | 10 | 20) => void;
   setSeed: (seed: number) => void;
-  selectScenario: (id: 'S1' | 'S2' | 'S3' | 'free') => void;
-  setMode: (mode: 'smart' | 'baseline') => void;
+  selectScenario: (id: 'S1' | 'S2' | 'S3' | 'S3b' | 'free') => void;
+  setMode: (mode: SimMode) => void;
+  setGroup: (group: SimGroup) => void;
+  setSwitch: (key: keyof SimSwitches, value: boolean) => void;
   stepOnce: (dtS?: number) => void;
   resetSim: () => void;
   setBgRatePerHour: (rate: number) => void;
@@ -144,17 +153,17 @@ let channel: BroadcastChannel | null = null;
 let isSecondaryTab = urlInfo.view !== 'all';
 
 function initHostWithScenario(
-  scenarioId: 'S1' | 'S2' | 'S3' | 'free',
+  scenarioId: 'S1' | 'S2' | 'S3' | 'S3b' | 'free',
   seed: number,
-  mode: 'smart' | 'baseline',
+  group: SimGroup,
   onCam?: (p: string) => void
 ) {
   if (scenarioId === 'free') {
     hostEngine.load(currentMapData, FREE_ROBOTS, currentParams, seed, '08:30');
-    hostEngine.setMode(mode);
+    hostEngine.setMode(group);
   } else {
     const sc = { ...structuredClone(SCENARIOS[scenarioId]), seed };
-    hostEngine.loadScenario(sc, currentMapData, currentParams, mode, onCam);
+    hostEngine.loadScenario(sc, currentMapData, currentParams, group, onCam);
   }
 }
 
@@ -248,6 +257,8 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     seed: SCENARIOS.S1.seed,
     scenarioId: 'S1',
     mode: 'smart',
+    group: 'smart',
+    switches: getDefaultSwitches('smart'),
     lang: initialLang,
     urlView: urlInfo.view,
     urlWard: urlInfo.ward,
@@ -318,16 +329,27 @@ export const useSimStore = create<SimStoreState>((set, get) => {
     },
     selectScenario: (scenarioId) => {
       const seed = scenarioId === 'free' ? get().seed : SCENARIOS[scenarioId].seed;
-      initHostWithScenario(scenarioId, seed, get().mode, mapCameraPresetName);
+      initHostWithScenario(scenarioId, seed, get().group, mapCameraPresetName);
       attachBusListeners();
       const snap = hostEngine.snapshot();
       set({ scenarioId, seed, snapshot: snap, playing: true });
       channel?.postMessage({ type: 'SNAPSHOT', snapshot: snap });
     },
     setMode: (mode) => {
-      hostEngine.setMode(mode);
+      const group: SimGroup = mode === 'baseline' ? 'legacy' : mode;
+      hostEngine.setMode(group);
       const snap = hostEngine.snapshot();
-      set({ mode, snapshot: snap });
+      set({ mode: snap.mode, group: snap.group, switches: snap.switches, snapshot: snap });
+    },
+    setGroup: (group) => {
+      hostEngine.setMode(group);
+      const snap = hostEngine.snapshot();
+      set({ mode: snap.mode, group: snap.group, switches: snap.switches, snapshot: snap });
+    },
+    setSwitch: (key, value) => {
+      hostEngine.setSwitches({ [key]: value });
+      const snap = hostEngine.snapshot();
+      set({ switches: snap.switches, snapshot: snap });
     },
     stepOnce: (dtS = 1.0) => {
       if (isSecondaryTab) return;
@@ -337,8 +359,9 @@ export const useSimStore = create<SimStoreState>((set, get) => {
       channel?.postMessage({ type: 'SNAPSHOT', snapshot: snap });
     },
     resetSim: () => {
-      const { scenarioId, seed, mode, bgRatePerHour } = get();
-      initHostWithScenario(scenarioId, seed, mode, mapCameraPresetName);
+      const { scenarioId, seed, group, switches, bgRatePerHour } = get();
+      initHostWithScenario(scenarioId, seed, group, mapCameraPresetName);
+      hostEngine.setSwitches(switches);
       hostEngine.setBackgroundRate(scenarioId === 'free' ? bgRatePerHour : 0);
       attachBusListeners();
       const snap = hostEngine.snapshot();
