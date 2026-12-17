@@ -1,12 +1,42 @@
 # JindoCloud 智能病床運送調度模擬器 · 開發日誌
 
-- **版本標籤**：`v1.0.0`
-- **日期**：2026-12-16
+- **版本標籤**：`v1.1.0`（初版：`v1.0.0`）
+- **更新日期**：2026-12-17（初版：2026-12-16）
 - **目標**：建立可在純瀏覽器（無後端伺服器、無資料庫）內真實執行所有核心調度演算法的 4 層醫院 3D 模擬系統，供教學展示、Conrad Challenge 評審影片錄製與對照實驗驗證。
 
 ---
 
-## 一、已完成工作總覽（里程碑 M0–M7）
+## v1.1.0 更新記錄（2026-12-17）
+
+### 1. JindoMed 品牌主題、深淺模式與雙版面切換
+- **深／淺色主題**：於 `index.html`、`src/index.css`、`tailwind.config.js` 導入 JindoMed 品牌配色系統與 `Light / Dark` 雙模式切換（記憶於 `localStorage` `jm-theme`）。
+- **分頁精簡版（Paged）與單頁總覽版（All-in-One）**：
+  - 新增左側導覽列與 `PagedOverview`、`PagedMapView`、`PagedFleetView`、`NewOrderModal` 等分頁視圖（記憶於 `localStorage` `jm-layout`），與原有單頁指揮中心即時互通。
+  - 重構 `TopBar.tsx`（播放設定彈窗、工具選單彈窗、版面/主題/語系切換）並將全院 KPI、車隊管理與 3D 地圖連動。
+
+### 2. 全介面多語系 JSON 集中管理（EN / 繁中 / 簡中）
+- **集中式語系字典**：所有介面文字統一收錄於 `src/data/i18n/en.json`、`src/data/i18n/zh-TW.json`、`src/data/i18n/zh-CN.json`，方便直接編輯調整文案，且在 `npm run dev` 下即時熱重載。
+- **插值與領域狀態轉換（`src/i18n.ts`）**：支援 `{param}` 參數插值，並補齊任務狀態、子狀態、機械人狀態、任務類型、樓層/電梯中、電梯門態/動作、路段動作、時間軸事件、路線與決策說明等完整翻譯。
+- **引擎結構化語系鍵**：`src/engine/types.ts` 與 `src/engine/sim.ts` 新增 `reasonEntries`、`explainKey` 與 `automatedUiCue.key`，在不引入任何 React/UI 依賴的前提下支援全語系推理解說。
+- **偏好記憶與自動化檢驗**：`simStore.ts` 記憶語系於 `localStorage`（`jm-lang`）並同步 `<html lang>` 與分頁標題；新增 `src/engine/__tests__/i18n.test.ts` 驗證三語系檔的 key 集合、陣列長度、非空字串與 `{變數}` 佔位符 100% 一致。
+
+### 3. 3D 醫院場景視覺與操控升級
+- **機械人斜角引線編號標籤（`RobotFleet3D.tsx`）**：將車體旋轉群組與世界對齊引線群組分離，以錨點球與兩段折線將編號標籤延伸至車體右上方斜角（不遮擋車體或病床），並於車底加入常駐地面狀態環。
+- **3D 視角控制面板與操作指引（`HospitalScene.tsx`）**：於 3D 畫面右下角加入可收合控制面板，支援點擊與長按連續移動的平移十字鍵、`1:1` 重設、旋轉、俯仰、縮放按鈕，以及 `?` 滑鼠與數字鍵 `1–6` 操作說明卡。
+- **樓層間距展開／收合（`simStore.ts`、`coords.ts`、`FloorStack.tsx`、`ElevatorShafts.tsx`、`RouteAndOverlays3D.tsx`、`RobotFleet3D.tsx`、`HospitalScene.tsx`）**：於 3D 頂欄提供一鍵 `展開樓層 / 收合樓層`（`1.0×` = `6m/層` ↔ `4.0×` = `24m/層`），並於視圖選單提供 `1.0×–6.0×`（`6m–36m/層`）微調滑桿，全域同步底圖、走廊牆體、路網節點、電梯井與排隊小牌、路線、時空預約、熱力、人流、機械人及鏡頭取景。
+
+### 4. 4 層平面底圖英文化與無滲漏透明去背
+- 將 `public/maps/F1.png`–`F4.png` 圖面原簡體中文區域與設施標示全數轉換為英文（保留 `DR`/`MRI` 與全部圖示、箭頭與色彩），並以原始建築最大連通輪廓對齊回精確 `1200×800` 像素座標，確保與 `src/data/hospital/graph.json` 維持對齊。
+- 採用原始建築主體 Alpha 遮罩（`origBuildingComp`）保留建築內部 `100%` 不透明、僅清除建築外圍白底並保留 `F1` 右側英文入口標示與箭頭抗鋸齒，消除 `1/F` 走廊透明滲漏問題。
+
+### v1.1.0 驗證記錄（2026-12-17）
+- `npm run build`（`tsc --noEmit && vite build`）：**0 錯誤**（strict 模式）。
+- `npm test`（`npx vitest run`）：**9 個測試檔 / 23 項測試全數通過**（涵蓋核心引擎 `T1–T16` 與多語系一致性 `i18n.test.ts`）。
+- `sips` 與圖檔檢查：`F1.png`–`F4.png` 皆為 `1200×800`、`hasAlpha: yes`，室內透明滲漏為 `0`。
+
+---
+
+## 一、v1.0.0 已完成工作總覽（里程碑 M0–M7）
 
 ### 1. 專案骨架與技術棧（M0）
 - 使用 **Vite 5 + React 18 + TypeScript（strict 模式）+ Tailwind CSS**。
@@ -86,7 +116,7 @@
 5. **打包執行方式限制**
    - `npm run build` 輸出的 `dist/` 需透過 HTTP/HTTPS 靜態伺服器開啟（如公司 Linux Web Server、GitHub Pages、或本機 `python3 -m http.server`），**不可用滑鼠直接雙擊 `dist/index.html`（`file://` 協定）**，否則瀏覽器 CORS 政策會阻擋 ES Module 與 Web Worker 載入。
 6. **多語系鍵值同步**
-   - 介面文字皆集中於 `src/data/i18n/{en,zh-TW,zh-CN}.json`；新增 UI 文字時請同步補齊三個語系檔，避免出現英文 fallback。
+   - 介面文字皆集中於 `src/data/i18n/{en,zh-TW,zh-CN}.json`（支援 `npm run dev` 熱重載，直接編輯 JSON 即可調整畫面文字）；新增或修改鍵值後請執行 `npm test` 透過 `src/engine/__tests__/i18n.test.ts` 確認三個語系檔的 key 與 `{變數}` 佔位符完全對齊。
 7. **多分頁 `BroadcastChannel` 同步條件**
    - 使用 `?view=nurse&ward=2A` 等獨立分頁模式時，必須與主模擬視窗（`?view=all`）位於**同一瀏覽器與同一網域/Port（Same-Origin）**下，且主視窗需保持開啟作為 Host 引擎。
 8. **模擬參數與免責標註**

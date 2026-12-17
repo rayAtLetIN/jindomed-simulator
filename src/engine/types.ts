@@ -209,6 +209,11 @@ export interface ElevatorCar {
   isolationCapable?: boolean;
 }
 
+export interface I18nEntry {
+  key: string;
+  params?: Record<string, string | number>;
+}
+
 export interface Decision {
   t: number;
   taskId: string;
@@ -222,6 +227,7 @@ export interface Decision {
   };
   chosenRoute: string;
   reasons: string[];
+  reasonEntries?: I18nEntry[];
   isPreemption?: boolean;
 }
 
@@ -544,7 +550,13 @@ export interface Snapshot {
   kpi: KpiMetrics;
   params: Params;
   map: MapData;
-  automatedUiCue?: { target: string; label: string; untilT: number };
+  automatedUiCue?: {
+    target: string;
+    label: string;
+    key?: string;
+    params?: Record<string, string | number>;
+    untilT: number;
+  };
 }
 
 export interface Simulation {

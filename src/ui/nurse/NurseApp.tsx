@@ -15,7 +15,17 @@ import {
   Hand,
 } from 'lucide-react';
 import { useSimStore } from '../../store/simStore';
-import { t, tArr } from '../../i18n';
+import {
+  t,
+  tArr,
+  tCue,
+  tDecisionReason,
+  tFloor,
+  tStatus,
+  tSubStatus,
+  tTaskType,
+  tTimelineEvent,
+} from '../../i18n';
 import type { Priority, Task, TaskType } from '../../engine/types';
 
 type NurseScreen = 'login' | 'home' | 'new' | 'track' | 'history';
@@ -121,7 +131,7 @@ export const NurseApp: React.FC = () => {
       escalateReason: priority === 'P0' ? escalateReason : undefined,
     });
     if (!res.ok) {
-      setSubmitError(res.error ?? 'Order rejected');
+      setSubmitError(res.error ?? t(lang, 'nurse.new.rejected'));
       return;
     }
     setSubmitError(null);
@@ -131,20 +141,20 @@ export const NurseApp: React.FC = () => {
 
   // Portrait Tablet Bezel wrapper (Spec Section 7)
   return (
-    <div className="h-full flex flex-col items-center justify-center p-2 bg-slate-950 overflow-hidden">
-      <div className="w-full max-w-[440px] h-full max-h-[820px] rounded-[26px] border-[6px] border-slate-800 bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative">
+    <div className="h-full flex flex-col items-center justify-center p-2.5 bg-jm-bg overflow-hidden">
+      <div className="w-full max-w-[440px] h-full max-h-[820px] rounded-[26px] border-[5px] border-jindo-navy/80 bg-jm-card shadow-2xl flex flex-col overflow-hidden relative">
         {/* Tablet Status Bar */}
-        <div className="h-7 bg-slate-950 px-4 flex items-center justify-between text-[11px] text-slate-300 border-b border-slate-800 shrink-0">
-          <span className="font-bold text-sky-400">{t(lang, 'nurse.brand')} · {roleLocation}</span>
+        <div className="h-8 bg-jindo-navy px-4 flex items-center justify-between text-xs text-white shrink-0">
+          <span className="font-bold text-sky-200">{t(lang, 'nurse.brand')} · {roleLocation}</span>
           <span className="font-mono">{snapshot.clockStr.slice(0, 5)}</span>
-          <span className="text-[10px] text-emerald-400">● {staffId}</span>
+          <span className="text-[11px] text-emerald-300 font-semibold">● {staffId}</span>
         </div>
 
         {/* Automated Nurse Cue Banner during S1-S3 */}
         {cue && (
-          <div className="bg-sky-600/20 border-b border-sky-500/40 px-3 py-1 text-[11px] text-sky-200 flex items-center gap-1.5 shrink-0">
-            <Bell className="w-3.5 h-3.5 text-sky-400 animate-bounce" />
-            <span>{cue.label}</span>
+          <div className="bg-jindo-accentSoft border-b border-jindo-blue/30 px-3 py-1.5 text-xs text-jindo-blue font-semibold flex items-center gap-1.5 shrink-0">
+            <Bell className="w-3.5 h-3.5 text-jindo-blue animate-bounce" />
+            <span>{tCue(lang, cue)}</span>
           </div>
         )}
 
@@ -183,12 +193,12 @@ export const NurseApp: React.FC = () => {
                     onChange={(e) => setRoleLocation(e.target.value)}
                     className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
                   >
-                    <optgroup label="Wards">
+                    <optgroup label={t(lang, 'nurse.login.wardsGroup')}>
                       {wards.map((w) => (
-                        <option key={w} value={w}>Ward {w}</option>
+                        <option key={w} value={w}>{t(lang, 'nurse.login.wardItem', { ward: w })}</option>
                       ))}
                     </optgroup>
-                    <optgroup label="Receiving Departments">
+                    <optgroup label={t(lang, 'nurse.login.deptsGroup')}>
                       {deptNodes.map((d) => (
                         <option key={d.id} value={d.dept}>{d.dept} ({d.floor})</option>
                       ))}
@@ -258,7 +268,7 @@ export const NurseApp: React.FC = () => {
                                 {tk.priority}
                               </span>
                               <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-sky-300 font-semibold">
-                                {tk.status}
+                                {tStatus(lang, tk.status)}
                               </span>
                             </div>
                           </div>
@@ -266,8 +276,12 @@ export const NurseApp: React.FC = () => {
                             {tk.originLabel} → {tk.destLabel}
                           </div>
                           <div className="text-[10px] text-slate-400 flex justify-between">
-                            <span>Robot: {tk.robotId ?? 'Pending'}</span>
-                            <span>{tk.predictedEtaS ? `ETA ~${Math.ceil(tk.predictedEtaS / 60)} min` : ''}</span>
+                            <span>{t(lang, 'nurse.home.robotLabel', { robot: tk.robotId ?? t(lang, 'common.pending') })}</span>
+                            <span>
+                              {tk.predictedEtaS
+                                ? t(lang, 'nurse.home.etaApprox', { min: Math.ceil(tk.predictedEtaS / 60) })
+                                : ''}
+                            </span>
                           </div>
                         </button>
                       ))
@@ -369,7 +383,7 @@ export const NurseApp: React.FC = () => {
                             taskType === tp ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'
                           }`}
                         >
-                          {tp.replace('_', ' ').toUpperCase()}
+                          {tTaskType(lang, tp)}
                         </button>
                       ))}
                     </div>
@@ -388,7 +402,7 @@ export const NurseApp: React.FC = () => {
                         onClick={() => setScheduledDelayMin(15)}
                         className={`px-2 py-1 rounded ${scheduledDelayMin > 0 ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'}`}
                       >
-                        +15m
+                        {t(lang, 'nurse.new.plus15min')}
                       </button>
                     </div>
                   </div>
@@ -471,14 +485,19 @@ export const NurseApp: React.FC = () => {
               {wizardStep === 3 && (
                 <div className="space-y-3 bg-slate-950/60 p-3 rounded-xl border border-slate-800 text-xs">
                   <div className="space-y-1.5">
-                    <div className="flex justify-between"><span className="text-slate-400">Bed:</span><span className="font-bold text-white">{effectiveBedId}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-400">Origin:</span><span className="text-slate-200">{effectiveOriginNode?.label}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-400">Destination:</span><span className="text-slate-200">{effectiveDestNode?.label}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-400">Priority:</span><span className="font-bold text-sky-300">{priority}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-400">{t(lang, 'nurse.new.summaryBed')}</span><span className="font-bold text-white">{effectiveBedId}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-400">{t(lang, 'paged.origin')}</span><span className="text-slate-200">{effectiveOriginNode?.label}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-400">{t(lang, 'nurse.new.summaryDest')}</span><span className="text-slate-200">{effectiveDestNode?.label}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-400">{t(lang, 'nurse.new.summaryPriority')}</span><span className="font-bold text-sky-300">{priority}</span></div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Flags:</span>
+                      <span className="text-slate-400">{t(lang, 'nurse.new.summaryFlags')}</span>
                       <span className="text-amber-300">
-                        {[escort && 'Escort', oxygen && 'O2', isolation && 'Isolation', infusionPump && 'Pump'].filter(Boolean).join(', ') || 'None'}
+                        {[
+                          escort && t(lang, 'flag.escort'),
+                          oxygen && t(lang, 'flag.oxygen'),
+                          isolation && t(lang, 'flag.isolation'),
+                          infusionPump && t(lang, 'flag.infusion'),
+                        ].filter(Boolean).join(', ') || t(lang, 'common.none')}
                       </span>
                     </div>
                   </div>
@@ -506,7 +525,7 @@ export const NurseApp: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-xs font-bold text-white">{trackedTask.taskId}</span>
                       <span className="px-2 py-0.5 rounded-full bg-sky-600/30 border border-sky-500/50 text-[10px] font-bold text-sky-200">
-                        {trackedTask.status} {trackedTask.subStatus ? `· ${trackedTask.subStatus}` : ''}
+                        {tStatus(lang, trackedTask.status)}{trackedTask.subStatus ? ` · ${tSubStatus(lang, trackedTask.subStatus)}` : ''}
                       </span>
                     </div>
                     <div className="text-xs text-slate-200 font-medium">
@@ -519,7 +538,9 @@ export const NurseApp: React.FC = () => {
                     <div className="p-2.5 rounded-xl bg-indigo-950/40 border border-indigo-500/40 space-y-1">
                       <div className="text-[11px] font-bold text-indigo-300">{t(lang, 'nurse.decision.title')}</div>
                       {trackedDecision.reasons.map((r, i) => (
-                        <div key={i} className="text-[11px] text-slate-200 leading-snug">• {r}</div>
+                        <div key={i} className="text-[11px] text-slate-200 leading-snug">
+                          • {tDecisionReason(lang, r, trackedDecision.reasonEntries?.[i])}
+                        </div>
                       ))}
                     </div>
                   )}
@@ -560,7 +581,7 @@ export const NurseApp: React.FC = () => {
                         );
                       })()}
                       <div className="px-2.5 py-1 bg-slate-900/90 text-[10px] text-slate-300 flex justify-between">
-                        <span>{trackedRobot.id} · {trackedRobot.floor}</span>
+                        <span>{trackedRobot.id} · {tFloor(lang, trackedRobot.floor)}</span>
                         <span>{trackedRobot.speed} m/s · 🔋 {Math.round(trackedRobot.battery)}%</span>
                       </div>
                     </div>
@@ -722,12 +743,14 @@ export const NurseApp: React.FC = () => {
                 <div className="text-xs text-slate-400 p-4 text-center">{t(lang, 'nurse.home.empty')}</div>
               ) : (
                 <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-                  <div className="font-mono text-xs font-bold text-sky-300">{trackedTask.taskId} Timeline</div>
+                  <div className="font-mono text-xs font-bold text-sky-300">
+                    {t(lang, 'nurse.history.timeline', { taskId: trackedTask.taskId })}
+                  </div>
                   {trackedTask.timeline.map((tl, idx) => (
                     <div key={idx} className="flex items-start gap-2 text-[11px] border-l-2 border-sky-600 pl-2">
-                      <span className="font-mono text-slate-400 w-10 shrink-0">{Math.round(tl.t)}s</span>
+                      <span className="font-mono text-slate-400 w-10 shrink-0">{t(lang, 'unit.secShort', { val: Math.round(tl.t) })}</span>
                       <div>
-                        <div className="font-semibold text-white">{tl.event}</div>
+                        <div className="font-semibold text-white">{tTimelineEvent(lang, tl.event)}</div>
                         {tl.detail && <div className="text-slate-400">{tl.detail}</div>}
                       </div>
                     </div>
@@ -740,7 +763,7 @@ export const NurseApp: React.FC = () => {
 
         {/* Bottom Tablet Tab Navigation */}
         {screen !== 'login' && (
-          <nav className="h-12 bg-slate-950 border-t border-slate-800 grid grid-cols-4 shrink-0">
+          <nav className="h-14 bg-jm-cardMuted border-t border-jm-border grid grid-cols-4 shrink-0">
             {(
               [
                 { id: 'home', icon: ClipboardList, key: 'nurse.nav.home' },
@@ -752,8 +775,8 @@ export const NurseApp: React.FC = () => {
               <button
                 key={id}
                 onClick={() => (id === 'new' ? handleOpenNew() : setScreen(id))}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
-                  screen === id ? 'text-sky-400' : 'text-slate-400 hover:text-slate-200'
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+                  screen === id ? 'text-jindo-blue' : 'text-jm-textMuted hover:text-jm-text'
                 }`}
               >
                 <Icon className="w-4 h-4" />

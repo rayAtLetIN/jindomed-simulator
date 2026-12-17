@@ -13,6 +13,7 @@ interface RouteAndOverlays3DProps {
   crowdRhoByZone: Record<string, number>;
   selectedRobotId?: string;
   layers: LayerFlags;
+  floorSpacingScale: number;
 }
 
 export const RouteAndOverlays3D: React.FC<RouteAndOverlays3DProps> = ({
@@ -23,6 +24,7 @@ export const RouteAndOverlays3D: React.FC<RouteAndOverlays3DProps> = ({
   crowdRhoByZone,
   selectedRobotId,
   layers,
+  floorSpacingScale,
 }) => {
   const nodeMap = useMemo(() => {
     const m = new Map<string, MapNode>();
@@ -54,7 +56,7 @@ export const RouteAndOverlays3D: React.FC<RouteAndOverlays3DProps> = ({
         if (py < minY) minY = py;
         if (py > maxY) maxY = py;
       }
-      const fy = floorYMeters(z.floor, map.floors) + 0.35;
+      const fy = floorYMeters(z.floor, map.floors, floorSpacingScale) + 0.35;
       for (let i = 0; i < count; i++) {
         // Deterministic golden-ratio scatter inside zone bounding box
         const fx = ((i * 0.61803398875) % 1);
@@ -65,7 +67,7 @@ export const RouteAndOverlays3D: React.FC<RouteAndOverlays3DProps> = ({
       }
     }
     return pts;
-  }, [layers.crowd, map.cameraZones, map.floors, crowdPeopleByZone]);
+  }, [layers.crowd, map.cameraZones, map.floors, crowdPeopleByZone, floorSpacingScale]);
 
   useEffect(() => {
     const mesh = crowdMeshRef.current;
@@ -95,12 +97,12 @@ export const RouteAndOverlays3D: React.FC<RouteAndOverlays3DProps> = ({
           if (!r.route || r.routeLegIndex >= r.route.legs.length) return null;
           const pts: [number, number, number][] = [];
           const curFloor = r.floor === 'IN_ELEVATOR' ? 'F1' : r.floor;
-          pts.push([r.x / 1000, floorYMeters(curFloor, map.floors) + 0.12, r.y / 1000]);
+          pts.push([r.x / 1000, floorYMeters(curFloor, map.floors, floorSpacingScale) + 0.12, r.y / 1000]);
           for (let i = r.routeLegIndex; i < r.route.legs.length; i++) {
             const leg = r.route.legs[i];
             const toN = nodeMap.get(leg.to);
             if (toN) {
-              pts.push([toN.x / 1000, floorYMeters(toN.floor, map.floors) + 0.12, toN.y / 1000]);
+              pts.push([toN.x / 1000, floorYMeters(toN.floor, map.floors, floorSpacingScale) + 0.12, toN.y / 1000]);
             }
           }
           if (pts.length < 2) return null;
@@ -135,7 +137,7 @@ export const RouteAndOverlays3D: React.FC<RouteAndOverlays3DProps> = ({
         const dz = (nb.y - na.y) / 1000;
         const len = Math.hypot(dx, dz);
         const ang = Math.atan2(dz, dx);
-        const yM = floorYMeters(na.floor, map.floors) + 0.16;
+        const yM = floorYMeters(na.floor, map.floors, floorSpacingScale) + 0.16;
         return (
           <mesh
             key={`res-${idx}-${res.resource}`}
@@ -160,7 +162,7 @@ export const RouteAndOverlays3D: React.FC<RouteAndOverlays3DProps> = ({
           const dz = (nb.y - na.y) / 1000;
           const len = Math.hypot(dx, dz);
           const ang = Math.atan2(dz, dx);
-          const yM = floorYMeters(na.floor, map.floors) + 0.04;
+          const yM = floorYMeters(na.floor, map.floors, floorSpacingScale) + 0.04;
           const col = e.closed ? '#ef4444' : e.wetFloor ? '#06b6d4' : rho >= 0.75 ? '#ef4444' : '#f59e0b';
           return (
             <mesh key={`heat-${e.id}`} position={[(na.x + nb.x) / 2000, yM, (na.y + nb.y) / 2000]} rotation={[0, -ang, 0]}>

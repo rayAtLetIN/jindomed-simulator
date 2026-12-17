@@ -13,6 +13,7 @@ import { TrafficManager } from './traffic/trafficManager';
 import type {
   Alert,
   Decision,
+  I18nEntry,
   MapData,
   MapEdge,
   MapNode,
@@ -66,7 +67,13 @@ export class SimulationEngine implements Simulation {
 
   // Scenario playback
   private pendingScenarioEvents: ScenarioEvent[] = [];
-  private automatedUiCue?: { target: string; label: string; untilT: number };
+  private automatedUiCue?: {
+    target: string;
+    label: string;
+    key?: string;
+    params?: Record<string, string | number>;
+    untilT: number;
+  };
   private onCameraPreset?: (preset: string) => void;
 
   // Background random task generator (Free Mode)
@@ -608,6 +615,8 @@ export class SimulationEngine implements Simulation {
           this.automatedUiCue = {
             target: 'new_order',
             label: `Auto-order ${res.taskId} (${ev.priority ?? 'P2'})`,
+            key: 'cue.autoOrder',
+            params: { taskId: res.taskId ?? '', priority: ev.priority ?? 'P2' },
             untilT: nowS + 3,
           };
         }
@@ -783,12 +792,21 @@ export class SimulationEngine implements Simulation {
       if (r.taskId === t.taskId && r.state === 'TO_PICKUP') continue;
 
       const reasons: string[] = [];
+      const reasonEntries: I18nEntry[] = [];
       const etaMin = Math.round(etaMinMatrix[ri][ti] * 10) / 10;
       reasons.push(`${r.id} optimal via Hungarian C_ij (${etaMin} min to ${t.originLabel})`);
+      reasonEntries.push({
+        key: 'decision.hungarianOptimal',
+        params: { robot: r.id, etaMin, origin: t.originLabel },
+      });
       if (r.state === 'TO_PICKUP' && r.taskId) {
         const oldT = this.tasks.getTask(r.taskId);
         if (oldT) {
           reasons.push(`Reassigned ${r.id} from lower-score ${oldT.taskId} back to queue`);
+          reasonEntries.push({
+            key: 'decision.reassigned',
+            params: { robot: r.id, oldTaskId: oldT.taskId },
+          });
           this.tasks.transition(oldT.taskId, 'QUEUED', nowS, `Reassigned ${r.id} to higher-score ${t.taskId}`);
           oldT.robotId = undefined;
           oldT.routeId = undefined;
@@ -803,7 +821,7 @@ export class SimulationEngine implements Simulation {
         chosenPairs: assignedPairs,
       };
 
-      this.assignTaskToRobot(t, r, reasons, false, decisionCostTable);
+      this.assignTaskToRobot(t, r, reasons, false, decisionCostTable, reasonEntries);
     }
   }
 
@@ -838,7 +856,15 @@ export class SimulationEngine implements Simulation {
       }
       if (bestRobot) {
         avail.delete(bestRobot);
-        this.assignTaskToRobot(t, bestRobot, [`Baseline greedy nearest ${bestRobot.id} (${Math.round(bestCost)}s)`], false);
+        const sec = Math.round(bestCost);
+        this.assignTaskToRobot(
+          t,
+          bestRobot,
+          [`Baseline greedy nearest ${bestRobot.id} (${sec}s)`],
+          false,
+          undefined,
+          [{ key: 'decision.baselineGreedy', params: { robot: bestRobot.id, sec } }]
+        );
       }
     }
   }
@@ -877,8 +903,12 @@ export class SimulationEngine implements Simulation {
     }
     if (!bestR) return;
 
+    const p0Sec = Math.round(bestEta);
     const reasons: string[] = [
-      `P0 Emergency Preemption: ${bestR.id} dispatched immediately (${Math.round(bestEta)}s ETA)`,
+      `P0 Emergency Preemption: ${bestR.id} dispatched immediately (${p0Sec}s ETA)`,
+    ];
+    const reasonEntries: I18nEntry[] = [
+      { key: 'decision.p0Preempt', params: { robot: bestR.id, sec: p0Sec } },
     ];
 
     if (bestR.taskId) {
@@ -888,12 +918,16 @@ export class SimulationEngine implements Simulation {
         oldTask.robotId = undefined;
         oldTask.routeId = undefined;
         reasons.push(`Returned ${oldTask.taskId} (${oldTask.priority}) to queue preserving score`);
+        reasonEntries.push({
+          key: 'decision.p0Returned',
+          params: { taskId: oldTask.taskId, priority: oldTask.priority },
+        });
       }
     }
 
     // Clear P0 robot's old reservations & reserve P0 first in ST-A*
     this.reservations.clearRobot(bestR.id);
-    this.assignTaskToRobot(p0Task, bestR, reasons, true);
+    this.assignTaskToRobot(p0Task, bestR, reasons, true, undefined, reasonEntries);
 
     // Revoke un-entered conflicting reservations from lower-priority robots (Spec 6.10)
     if (this.mode === 'smart') {
@@ -915,7 +949,8 @@ export class SimulationEngine implements Simulation {
     robot: Robot,
     reasons: string[],
     isPreemption: boolean,
-    costTable?: Decision['costTable']
+    costTable?: Decision['costTable'],
+    reasonEntries: I18nEntry[] = []
   ): void {
     const nowS = this.clock.simTimeS;
     this.retreatModeRobots.delete(robot.id);
@@ -932,6 +967,9 @@ export class SimulationEngine implements Simulation {
     const route = this.planRobotLegToGoal(robot, task.originNode, false, task);
     if (route) {
       reasons.push(route.explain);
+      if (route.explainKey) {
+        reasonEntries.push({ key: route.explainKey, params: route.explainParams });
+      }
     }
 
     const decision: Decision = {
@@ -941,6 +979,7 @@ export class SimulationEngine implements Simulation {
       costTable,
       chosenRoute: route?.legs.map((l) => l.to).join(' -> ') ?? task.originNode,
       reasons,
+      reasonEntries,
       isPreemption,
     };
     this.decisions.unshift(decision);
@@ -1116,6 +1155,8 @@ export class SimulationEngine implements Simulation {
           legs: [retreatLeg],
           totalEtaS: 5,
           explain: `Yielded to ${retreatToNode} to resolve Wait-For cycle`,
+          explainKey: 'route.explain.yieldCycle',
+          explainParams: { node: retreatToNode },
           alternatives: [],
         };
         yr.routeLegIndex = 0;
@@ -1216,6 +1257,8 @@ export class SimulationEngine implements Simulation {
             this.automatedUiCue = {
               target: 'confirm_depart',
               label: `Auto-confirm departure: ${task.taskId}`,
+              key: 'cue.autoConfirmDepart',
+              params: { taskId: task.taskId },
               untilT: nowS + 2.5,
             };
             this.command({ type: 'CONFIRM_DEPART', taskId: task.taskId });
@@ -1235,6 +1278,8 @@ export class SimulationEngine implements Simulation {
             this.automatedUiCue = {
               target: 'confirm_handover',
               label: `Auto-handover: ${task.taskId}`,
+              key: 'cue.autoHandover',
+              params: { taskId: task.taskId },
               untilT: nowS + 2.5,
             };
             this.command({ type: 'CONFIRM_HANDOVER', taskId: task.taskId });
@@ -1472,6 +1517,8 @@ export class SimulationEngine implements Simulation {
                   legs: [{ from: r.nodeId, to: retreat.nodeId, edgeId: retreat.edgeId, actionAtEnd: 'stop', etaS: 5 }],
                   totalEtaS: 5,
                   explain: `Temporarily yielding to ${retreat.nodeId}`,
+                  explainKey: 'route.explain.yieldTemp',
+                  explainParams: { node: retreat.nodeId },
                   alternatives: [],
                 };
                 r.routeLegIndex = 0;

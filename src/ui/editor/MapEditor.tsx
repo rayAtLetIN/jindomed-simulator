@@ -12,7 +12,7 @@ import {
   Play,
 } from 'lucide-react';
 import { useSimStore } from '../../store/simStore';
-import { t } from '../../i18n';
+import { t, tNodeType } from '../../i18n';
 import { validateMap } from '../../engine/graph/validator';
 import type { MapData, MapNode, NodeType } from '../../engine/types';
 
@@ -175,10 +175,10 @@ export const MapEditor: React.FC = () => {
   };
 
   return (
-    <div className="h-full flex bg-slate-950 text-xs overflow-hidden">
+    <div className="h-full flex bg-jm-bg text-xs overflow-hidden">
       {/* Left Toolbar & Validation */}
-      <div className="w-64 shrink-0 bg-slate-900 border-r border-slate-800 p-3 flex flex-col gap-3 overflow-y-auto">
-        <div className="font-bold text-sm text-white">{t(lang, 'editor.title')}</div>
+      <div className="w-64 shrink-0 bg-jm-card border-r border-jm-border p-3 flex flex-col gap-3 overflow-y-auto">
+        <div className="font-extrabold text-sm text-jm-text">{t(lang, 'editor.title')}</div>
 
         {/* Floor Tabs */}
         <div className="grid grid-cols-4 gap-1">
@@ -189,8 +189,8 @@ export const MapEditor: React.FC = () => {
                 setFloorId(f.id);
                 setConnectFrom(null);
               }}
-              className={`py-1.5 rounded font-bold ${
-                floorId === f.id ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'
+              className={`py-1.5 rounded-lg font-bold ${
+                floorId === f.id ? 'bg-jindo-navy text-white' : 'bg-jm-pill text-jm-text'
               }`}
             >
               {f.id}
@@ -235,19 +235,19 @@ export const MapEditor: React.FC = () => {
 
         {tool === 'calibrate' && (
           <div className="p-2 rounded bg-amber-950/60 border border-amber-500/50 space-y-1">
-            <div className="text-[11px] text-amber-200">Click 2 points on map ({calibPts.length}/2)</div>
+            <div className="text-[11px] text-amber-200">{t(lang, 'editor.calibPrompt', { count: calibPts.length })}</div>
             <input
               value={calibMmInput}
               onChange={(e) => setCalibMmInput(e.target.value)}
               className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white font-mono"
-              placeholder="Known distance (mm)"
+              placeholder={t(lang, 'editor.calibPlaceholder')}
             />
           </div>
         )}
 
         {/* Floor Alignment Controls */}
         <div className="p-2 rounded-lg bg-slate-950/70 border border-slate-800 space-y-1.5">
-          <div className="text-[11px] font-semibold text-slate-400">{floorId} Scale & Alignment</div>
+          <div className="text-[11px] font-semibold text-slate-400">{t(lang, 'editor.scaleAlign', { floor: floorId })}</div>
           <div className="grid grid-cols-3 gap-1 font-mono text-[10px]">
             <label>
               <span className="text-slate-500">mm/px</span>
@@ -343,13 +343,13 @@ export const MapEditor: React.FC = () => {
       </div>
 
       {/* Center Canvas */}
-      <div className="flex-1 bg-slate-950 flex items-center justify-center p-3 overflow-hidden relative">
+      <div className="flex-1 bg-jm-bg flex items-center justify-center p-3 overflow-hidden relative">
         <svg
           viewBox={`0 0 ${wPx} ${hPx}`}
           onClick={handleSvgClick}
           onMouseMove={handleSvgMouseMove}
           onMouseUp={() => setDraggingNodeId(null)}
-          className="w-full h-full max-h-full border border-slate-800 rounded-lg bg-slate-900 cursor-crosshair"
+          className="w-full h-full max-h-full border border-jm-border rounded-2xl bg-jm-card cursor-crosshair shadow"
         >
           <image href={`./${floor.image}`} x={0} y={0} width={wPx} height={hPx} opacity={0.85} />
           {draft.edges.map((ed) => {
@@ -417,13 +417,13 @@ export const MapEditor: React.FC = () => {
       </div>
 
       {/* Right Property Inspector */}
-      <div className="w-64 shrink-0 bg-slate-900 border-l border-slate-800 p-3 space-y-3 overflow-y-auto">
-        <div className="font-bold text-slate-200 border-b border-slate-800 pb-1.5">Properties</div>
+      <div className="w-64 shrink-0 bg-jm-card border-l border-jm-border p-3 space-y-3 overflow-y-auto">
+        <div className="font-bold text-jm-text border-b border-jm-border pb-1.5">{t(lang, 'editor.properties')}</div>
         {selectedNode ? (
           <div className="space-y-2">
             <div className="font-mono text-sky-300 font-bold">{selectedNode.id}</div>
             <label className="block space-y-1">
-              <span className="text-slate-400">Type</span>
+              <span className="text-slate-400">{t(lang, 'editor.prop.type')}</span>
               <select
                 value={selectedNode.type}
                 onChange={(e) => {
@@ -436,12 +436,12 @@ export const MapEditor: React.FC = () => {
                 className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white"
               >
                 {(['junction', 'bed', 'dept', 'lift_lobby', 'bay', 'charge', 'standby'] as NodeType[]).map((nt) => (
-                  <option key={nt} value={nt}>{nt}</option>
+                  <option key={nt} value={nt}>{tNodeType(lang, nt)}</option>
                 ))}
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-slate-400">Label</span>
+              <span className="text-slate-400">{t(lang, 'editor.prop.label')}</span>
               <input
                 value={selectedNode.label ?? ''}
                 onChange={(e) =>
@@ -456,7 +456,7 @@ export const MapEditor: React.FC = () => {
             {selectedNode.type === 'bed' && (
               <>
                 <label className="block space-y-1">
-                  <span className="text-slate-400">Ward</span>
+                  <span className="text-slate-400">{t(lang, 'editor.prop.ward')}</span>
                   <input
                     value={selectedNode.ward ?? ''}
                     onChange={(e) =>
@@ -469,7 +469,7 @@ export const MapEditor: React.FC = () => {
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-slate-400">Beds (comma separated)</span>
+                  <span className="text-slate-400">{t(lang, 'editor.prop.beds')}</span>
                   <input
                     value={(selectedNode.beds ?? []).join(', ')}
                     onChange={(e) =>
@@ -494,9 +494,9 @@ export const MapEditor: React.FC = () => {
             <div className="text-slate-400">{selectedEdge.a} ↔ {selectedEdge.b}</div>
             {(
               [
-                { key: 'singleLane', label: 'Single Lane (Mutex)' },
-                { key: 'oneWay', label: 'One Way' },
-                { key: 'emptyOnly', label: 'Empty Only (>2° slope)' },
+                { key: 'singleLane', label: t(lang, 'editor.prop.singleLane') },
+                { key: 'oneWay', label: t(lang, 'editor.prop.oneWay') },
+                { key: 'emptyOnly', label: t(lang, 'editor.prop.emptyOnly') },
               ] as const
             ).map((f) => (
               <label key={f.key} className="flex items-center gap-2">
@@ -514,7 +514,7 @@ export const MapEditor: React.FC = () => {
               </label>
             ))}
             <label className="block space-y-1">
-              <span className="text-slate-400">Width (mm)</span>
+              <span className="text-slate-400">{t(lang, 'editor.prop.width')}</span>
               <input
                 type="number"
                 value={selectedEdge.width}
@@ -529,7 +529,7 @@ export const MapEditor: React.FC = () => {
             </label>
           </div>
         ) : (
-          <div className="text-slate-500">Select a node or edge on the map to inspect or edit attributes.</div>
+          <div className="text-slate-500">{t(lang, 'editor.prop.empty')}</div>
         )}
       </div>
     </div>

@@ -10,7 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useSimStore } from '../../store/simStore';
-import { t } from '../../i18n';
+import { t, tFloor, tRobotState, tStatus } from '../../i18n';
 
 export const ManagementApp: React.FC = () => {
   const {
@@ -44,55 +44,55 @@ export const ManagementApp: React.FC = () => {
   };
 
   return (
-    <div className="h-full overflow-y-auto p-3 space-y-3 bg-slate-900 text-xs">
+    <div className="h-full overflow-y-auto p-3.5 space-y-4 bg-jm-card text-xs">
       {/* Live KPI Summary Cards */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t(lang, 'console.kpi')}</span>
-          <span className="text-[10px] text-slate-500">{t(lang, 'app.disclaimer')}</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-jm-textMuted">{t(lang, 'console.kpi')}</span>
+          <span className="text-[11px] text-jm-textMuted">{t(lang, 'app.disclaimer')}</span>
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-2">
           {[
-            { label: t(lang, 'kpi.avgCompletion'), val: `${snapshot.kpi.avgCompletionMin}`, col: 'text-sky-300' },
-            { label: t(lang, 'kpi.p0p1Resp'), val: `${snapshot.kpi.avgP0P1ResponseMin}`, col: 'text-emerald-300' },
-            { label: t(lang, 'kpi.collisions'), val: `${snapshot.kpi.collisionCount}`, col: snapshot.kpi.collisionCount === 0 ? 'text-emerald-400' : 'text-red-400' },
-            { label: t(lang, 'kpi.elevMae'), val: `${snapshot.kpi.elevatorPredMaeMin}`, col: 'text-indigo-300' },
-            { label: t(lang, 'kpi.deadlocks'), val: `${snapshot.kpi.deadlockResolvedCount}`, col: 'text-amber-300' },
-            { label: t(lang, 'kpi.utilization'), val: `${snapshot.kpi.robotUtilizationPct}%`, col: 'text-cyan-300' },
+            { label: t(lang, 'kpi.avgCompletion'), val: `${snapshot.kpi.avgCompletionMin}`, col: 'text-jindo-blue' },
+            { label: t(lang, 'kpi.p0p1Resp'), val: `${snapshot.kpi.avgP0P1ResponseMin}`, col: 'text-emerald-600 dark:text-emerald-400' },
+            { label: t(lang, 'kpi.collisions'), val: `${snapshot.kpi.collisionCount}`, col: snapshot.kpi.collisionCount === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-jindo-alert' },
+            { label: t(lang, 'kpi.elevMae'), val: `${snapshot.kpi.elevatorPredMaeMin}`, col: 'text-jm-text' },
+            { label: t(lang, 'kpi.deadlocks'), val: `${snapshot.kpi.deadlockResolvedCount}`, col: 'text-amber-600 dark:text-amber-400' },
+            { label: t(lang, 'kpi.utilization'), val: `${snapshot.kpi.robotUtilizationPct}%`, col: 'text-jindo-blue' },
           ].map((k) => (
-            <div key={k.label} className="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
-              <div className="text-[10px] text-slate-400 truncate">{k.label}</div>
-              <div className={`text-sm font-bold font-mono ${k.col}`}>{k.val}</div>
+            <div key={k.label} className="p-2.5 rounded-2xl bg-jm-cardMuted border border-jm-border">
+              <div className="text-[11px] text-jm-textMuted truncate">{k.label}</div>
+              <div className={`text-base font-extrabold font-mono ${k.col}`}>{k.val}</div>
             </div>
           ))}
         </div>
       </div>
 
       {/* Quick Event Injection */}
-      <div className="space-y-1.5">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-          <Zap className="w-3.5 h-3.5 text-amber-400" />
+      <div className="space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted flex items-center gap-1">
+          <Zap className="w-3.5 h-3.5 text-amber-500" />
           {t(lang, 'console.inject')}
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          <button onClick={injectEmergency} className="px-2 py-1.5 rounded bg-rose-600/80 hover:bg-rose-600 text-white font-semibold">
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={injectEmergency} className="px-2.5 py-2 rounded-xl bg-jindo-alert hover:opacity-90 text-white font-bold">
             {t(lang, 'console.inject.p0')}
           </button>
           <button
             onClick={() => sendCommand({ type: 'CROWD_SURGE', zoneId: 'F2-Z-STREET', rho: 0.9, durationS: 300 })}
-            className="px-2 py-1.5 rounded bg-amber-600/80 hover:bg-amber-600 text-white font-semibold"
+            className="px-2.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold"
           >
             {t(lang, 'console.inject.crowd')}
           </button>
           <button
             onClick={() => sendCommand({ type: 'ELEVATOR_QUEUE_OVERRIDE', elevatorId: 'L1', floor: 'F4', extraBeds: 4, extraPeople: 6 })}
-            className="px-2 py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white font-semibold"
+            className="px-2.5 py-2 rounded-xl bg-jindo-blue hover:opacity-90 text-white font-bold"
           >
             {t(lang, 'console.inject.elevQ')}
           </button>
           <button
             onClick={() => sendCommand({ type: 'CLOSE_EDGE', edgeId: snapshot.map.edges[1]?.id ?? 'F1-E002', closed: true })}
-            className="px-2 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold"
+            className="px-2.5 py-2 rounded-xl bg-jm-pill hover:bg-jm-accentSoft border border-jm-border text-jm-text font-bold"
           >
             {t(lang, 'console.inject.closeEdge')}
           </button>
@@ -100,11 +100,11 @@ export const ManagementApp: React.FC = () => {
       </div>
 
       {/* Fleet Task Queue */}
-      <div className="space-y-1.5">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+      <div className="space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted">
           {t(lang, 'console.tasks')} ({sortedTasks.length})
         </div>
-        <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
+        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
           {sortedTasks.map((tk) => (
             <div
               key={tk.taskId}
@@ -112,32 +112,34 @@ export const ManagementApp: React.FC = () => {
                 selectTask(tk.taskId);
                 if (tk.robotId) triggerCameraPreset(3);
               }}
-              className="p-2 rounded-lg bg-slate-950/75 hover:bg-slate-800/80 border border-slate-800 cursor-pointer flex items-center justify-between gap-2"
+              className="p-2.5 rounded-2xl bg-jm-cardMuted hover:border-jindo-blue border border-jm-border cursor-pointer flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className={`px-1 rounded text-[10px] font-bold ${tk.priority === 'P0' ? 'bg-red-600 text-white' : 'bg-sky-700 text-white'}`}>
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${tk.priority === 'P0' ? 'bg-jindo-alert text-white' : 'bg-jindo-navy text-white'}`}>
                     {tk.priority}
                   </span>
-                  <span className="font-mono font-bold text-white">{tk.taskId}</span>
-                  <span className="text-[10px] text-amber-300 font-mono">S={Math.round(tk.dynamicScore ?? 0)}</span>
+                  <span className="font-mono font-bold text-jm-text">{tk.taskId}</span>
+                  <span className="text-[11px] text-jindo-blue font-mono font-bold">
+                    {t(lang, 'console.scoreShort', { score: Math.round(tk.dynamicScore ?? 0) })}
+                  </span>
                 </div>
-                <div className="text-[11px] text-slate-300 truncate">
+                <div className="text-xs text-jm-textSub truncate mt-0.5">
                   {tk.originLabel} → {tk.destLabel}
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-sky-300">{tk.status}</span>
+                <span className="px-2 py-0.5 rounded-full bg-jm-pill text-[10px] text-jindo-blue font-bold">{tStatus(lang, tk.status)}</span>
                 {tk.priority !== 'P0' && !['DONE', 'CANCELLED'].includes(tk.status) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       sendCommand({ type: 'OVERRIDE_PRIORITY', taskId: tk.taskId, priority: 'P0', reason: 'Dispatcher Escalation' });
                     }}
-                    title="Escalate to P0"
-                    className="p-1 rounded bg-red-900/60 hover:bg-red-700 text-red-200"
+                    title={t(lang, 'console.escalateP0')}
+                    className="p-1.5 rounded-lg bg-red-500/15 hover:bg-jindo-alert text-jindo-alert hover:text-white"
                   >
-                    <ShieldAlert className="w-3 h-3" />
+                    <ShieldAlert className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -147,27 +149,27 @@ export const ManagementApp: React.FC = () => {
       </div>
 
       {/* Robot Fleet Control */}
-      <div className="space-y-1.5">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+      <div className="space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted">
           {t(lang, 'console.robots')} ({snapshot.robots.length})
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {snapshot.robots.map((r) => (
             <div
               key={r.id}
               onClick={() => selectRobot(r.id)}
-              className="p-2 rounded-lg bg-slate-950/75 border border-slate-800 flex items-center justify-between gap-2 cursor-pointer hover:border-sky-500/50"
+              className="p-2.5 rounded-2xl bg-jm-cardMuted border border-jm-border flex items-center justify-between gap-2 cursor-pointer hover:border-jindo-blue"
             >
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-white">{r.id}</span>
-                  {r.isolationCapable && <span className="px-1 rounded bg-pink-900/80 text-pink-200 text-[9px]">ISO</span>}
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">{r.state}</span>
-                  <span className="text-[10px] text-slate-400">{r.floor}</span>
+                  <span className="font-extrabold text-jm-text">{r.id}</span>
+                  {r.isolationCapable && <span className="px-1.5 py-0.5 rounded-full bg-pink-500/15 text-pink-600 text-[10px] font-bold">{t(lang, 'common.isoBadge')}</span>}
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-jindo-accentSoft text-jindo-blue font-bold">{tRobotState(lang, r.state)}</span>
+                  <span className="text-[11px] text-jm-textMuted">{tFloor(lang, r.floor)}</span>
                 </div>
-                <div className="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
-                  <span className="flex items-center gap-0.5"><Battery className="w-3 h-3 text-emerald-400" /> {Math.round(r.battery)}%</span>
-                  <span>{r.taskId ?? 'No task'}</span>
+                <div className="text-[11px] text-jm-textMuted flex items-center gap-2 mt-0.5">
+                  <span className="flex items-center gap-0.5"><Battery className="w-3.5 h-3.5 text-emerald-500" /> {Math.round(r.battery)}%</span>
+                  <span>{r.taskId ?? t(lang, 'console.noTask')}</span>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -177,8 +179,8 @@ export const ManagementApp: React.FC = () => {
                     selectRobot(r.id);
                     triggerCameraPreset(3);
                   }}
-                  className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300"
-                  title="Locate in 3D"
+                  className="p-1.5 rounded-xl bg-jm-pill hover:bg-jm-accentSoft text-jindo-blue"
+                  title={t(lang, 'paged.locate3d')}
                 >
                   <LocateFixed className="w-3.5 h-3.5" />
                 </button>
@@ -188,9 +190,9 @@ export const ManagementApp: React.FC = () => {
                       e.stopPropagation();
                       sendCommand({ type: 'ROBOT_CLEAR_ESTOP', robotId: r.id });
                     }}
-                    className="px-1.5 py-1 rounded bg-emerald-700 text-white text-[10px] font-semibold"
+                    className="px-2 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-bold"
                   >
-                    Clear
+                    {t(lang, 'console.clearEstopShort')}
                   </button>
                 ) : (
                   <button
@@ -198,8 +200,8 @@ export const ManagementApp: React.FC = () => {
                       e.stopPropagation();
                       sendCommand({ type: 'ROBOT_ESTOP', robotId: r.id, durationS: 120 });
                     }}
-                    className="p-1 rounded bg-red-900/70 hover:bg-red-700 text-red-200"
-                    title="E-Stop"
+                    className="p-1.5 rounded-xl bg-red-500/15 hover:bg-jindo-alert text-jindo-alert hover:text-white"
+                    title={t(lang, 'paged.estop')}
                   >
                     <OctagonAlert className="w-3.5 h-3.5" />
                   </button>
@@ -210,8 +212,8 @@ export const ManagementApp: React.FC = () => {
                       e.stopPropagation();
                       sendCommand({ type: 'ROBOT_SEND_HOME', robotId: r.id });
                     }}
-                    className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300"
-                    title="Send Home"
+                    className="p-1.5 rounded-xl bg-jm-pill hover:bg-jm-accentSoft text-jm-textSub"
+                    title={t(lang, 'paged.sendHome')}
                   >
                     <Home className="w-3.5 h-3.5" />
                   </button>
@@ -223,24 +225,24 @@ export const ManagementApp: React.FC = () => {
       </div>
 
       {/* Alert Center */}
-      <div className="space-y-1.5">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-          <AlertOctagon className="w-3.5 h-3.5 text-rose-400" />
+      <div className="space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-jm-textMuted flex items-center gap-1">
+          <AlertOctagon className="w-3.5 h-3.5 text-jindo-alert" />
           {t(lang, 'console.alerts')} ({snapshot.alerts.filter((a) => !a.acknowledged).length})
         </div>
-        <div className="space-y-1 max-h-36 overflow-y-auto">
+        <div className="space-y-1.5 max-h-36 overflow-y-auto">
           {snapshot.alerts.length === 0 ? (
-            <div className="text-[11px] text-slate-500">No active alerts</div>
+            <div className="text-xs text-jm-textMuted">{t(lang, 'console.noAlerts')}</div>
           ) : (
             snapshot.alerts.slice(0, 12).map((al) => (
               <div
                 key={al.id}
-                className={`p-2 rounded-lg border text-[11px] flex items-start justify-between gap-2 ${
+                className={`p-2.5 rounded-2xl border text-xs flex items-start justify-between gap-2 ${
                   al.acknowledged
-                    ? 'bg-slate-950/40 border-slate-800 text-slate-500'
+                    ? 'bg-jm-cardMuted border-jm-border text-jm-textMuted'
                     : al.level === 'critical'
-                      ? 'bg-red-950/70 border-red-600/60 text-red-200'
-                      : 'bg-amber-950/60 border-amber-600/50 text-amber-200'
+                      ? 'bg-red-500/10 border-jindo-alert/50 text-jindo-alert font-medium'
+                      : 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
                 }`}
               >
                 <div>
@@ -250,9 +252,9 @@ export const ManagementApp: React.FC = () => {
                 {!al.acknowledged && (
                   <button
                     onClick={() => sendCommand({ type: 'ACKNOWLEDGE_ALERT', alertId: al.id })}
-                    className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 shrink-0"
+                    className="p-1 rounded-lg bg-jm-pill text-emerald-600 shrink-0"
                   >
-                    <Check className="w-3 h-3" />
+                    <Check className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>

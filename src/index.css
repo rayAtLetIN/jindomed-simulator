@@ -2,35 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: dark;
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --jm-bg: #eef5fc;
+  --jm-bg2: #e6ecf8;
+  --jm-surface: rgba(255, 255, 255, 0.86);
+  --jm-card: #ffffff;
+  --jm-card-muted: #f4f7fb;
+  --jm-border: #dbe5f2;
+  --jm-text: #043070;
+  --jm-text-sub: #334e74;
+  --jm-text-muted: #647b99;
+  --jm-primary: #043070;
+  --jm-accent: #2074d0;
+  --jm-accent-soft: #e6f0fc;
+  --jm-pill: #edf3fb;
+  --jm-shadow: 0 10px 30px -10px rgba(4, 48, 112, 0.12), 0 2px 6px rgba(4, 48, 112, 0.05);
 }
 
-/* Custom sleek scrollbars for dense telemetry panels */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --jm-bg: #061124;
+  --jm-bg2: #0a1933;
+  --jm-surface: rgba(11, 27, 56, 0.88);
+  --jm-card: #0c1f40;
+  --jm-card-muted: #091731;
+  --jm-border: #1b3563;
+  --jm-text: #eef5ff;
+  --jm-text-sub: #b7c9e6;
+  --jm-text-muted: #7b96be;
+  --jm-primary: #2074d0;
+  --jm-accent: #3b8bf5;
+  --jm-accent-soft: rgba(32, 116, 208, 0.2);
+  --jm-pill: #10254b;
+  --jm-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.5);
+}
+
+body {
+  background: linear-gradient(135deg, var(--jm-bg) 0%, var(--jm-bg2) 100%);
+  color: var(--jm-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.jm-card {
+  background-color: var(--jm-card);
+  border: 1px solid var(--jm-border);
+  box-shadow: var(--jm-shadow);
+}
+
+.jm-glass {
+  background-color: var(--jm-surface);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--jm-border);
+  box-shadow: var(--jm-shadow);
+}
+
+/* Custom sleek scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.7);
-  border-radius: 3px;
+  background: rgba(32, 116, 208, 0.28);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.9);
+  background: rgba(32, 116, 208, 0.48);
 }
 
 @keyframes pulseRing {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+    box-shadow: 0 0 0 0 rgba(32, 116, 208, 0.55);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0);
+    box-shadow: 0 0 0 7px rgba(32, 116, 208, 0);
   }
 }
 
 .auto-cue-ring {
-  animation: pulseRing 1s ease-in-out infinite;
+  animation: pulseRing 1.1s ease-in-out infinite;
 }

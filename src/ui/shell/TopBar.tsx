@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Play,
   Pause,
@@ -7,9 +7,14 @@ import {
   SlidersHorizontal,
   Video,
   Globe,
-  Cpu,
-  Layers,
-  Map as MapIcon,
+  Sun,
+  Moon,
+  ChevronDown,
+  Columns2,
+  LayoutGrid,
+  Wrench,
+  ExternalLink,
+  Gauge,
 } from 'lucide-react';
 import { useSimStore, type MainView } from '../../store/simStore';
 import { t, type Lang } from '../../i18n';
@@ -23,6 +28,8 @@ export const TopBar: React.FC = () => {
     scenarioId,
     mode,
     lang,
+    theme,
+    layoutMode,
     activeMainView,
     presenterDrawerOpen,
     recordingMode,
@@ -34,20 +41,35 @@ export const TopBar: React.FC = () => {
     stepOnce,
     resetSim,
     setLang,
+    setTheme,
+    setLayoutMode,
     setActiveMainView,
     setPresenterDrawerOpen,
     setRecordingMode,
   } = useSimStore();
 
+  const [openMenu, setOpenMenu] = useState<'playback' | 'tools' | null>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
   if (recordingMode) {
     return (
-      <div className="fixed top-2 right-2 z-50 flex items-center gap-2">
-        <span className="px-2.5 py-1 rounded-md bg-slate-900/80 border border-slate-700 text-xs font-mono text-sky-300">
-          {snapshot.clockStr} · {speed}× · {mode.toUpperCase()}
+      <div className="fixed top-3 right-3 z-50 flex items-center gap-2">
+        <span className="px-3 py-1.5 rounded-full jm-glass text-xs font-mono font-bold text-jm-text">
+          {snapshot.clockStr} · {speed}× · {t(lang, `topbar.mode.${mode}`)}
         </span>
         <button
           onClick={() => setRecordingMode(false)}
-          className="px-2.5 py-1 rounded-md bg-rose-600/90 hover:bg-rose-500 text-xs font-semibold text-white shadow"
+          className="px-3 py-1.5 rounded-full bg-jindo-alert hover:opacity-90 text-xs font-bold text-white shadow"
         >
           {t(lang, 'topbar.exitRecord')}
         </button>
@@ -56,65 +78,112 @@ export const TopBar: React.FC = () => {
   }
 
   return (
-    <header className="h-12 shrink-0 bg-slate-900 border-b border-slate-800 px-3 flex items-center justify-between gap-2 overflow-x-auto">
-      {/* Left: Brand Logo + Clock + Playback + Scenario + Mode */}
-      <div className="flex items-center gap-2.5 shrink-0">
-        <div className="flex items-center gap-2 pr-2 border-r border-slate-800">
-          <img src="./logo-jindomed.png" alt="JindoMed" className="h-7 w-auto object-contain bg-white rounded px-1 py-0.5" />
-          <div className="leading-tight hidden xl:block">
-            <div className="text-xs font-bold text-white tracking-wide">{t(lang, 'app.title')}</div>
-            <div className="text-[10px] text-slate-400">{t(lang, 'app.hospitalName')}</div>
+    <header
+      ref={barRef}
+      className="h-14 shrink-0 jm-glass border-b border-jm-border px-4 flex items-center justify-between gap-3 relative z-30"
+    >
+      {/* Left: Brand Logo + Clock + Play/Pause + Playback Popover + Scenario + Dispatch Mode */}
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 pr-3 border-r border-jm-border shrink-0">
+          <img
+            src="./logo-jindomed.png"
+            alt="JindoMed"
+            className="h-8 w-auto object-contain bg-white rounded-lg px-1.5 py-0.5 shadow-sm border border-slate-200/80"
+          />
+          <div className="leading-tight hidden 2xl:block">
+            <div className="text-sm font-extrabold text-jm-text tracking-tight">{t(lang, 'app.title')}</div>
+            <div className="text-[11px] text-jm-textMuted">{t(lang, 'app.hospitalName')}</div>
           </div>
         </div>
 
         {/* Sim Clock */}
-        <div className="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-700 font-mono text-sm font-bold text-sky-300 tabular-nums">
+        <div className="px-3 py-1.5 rounded-full bg-jm-pill border border-jm-border font-mono text-sm font-bold text-jm-text tabular-nums shrink-0">
           {snapshot.clockStr}
         </div>
 
-        {/* Playback Controls */}
-        <div className="flex items-center gap-1 bg-slate-950/70 border border-slate-800 rounded-md p-0.5">
+        {/* Play / Pause Primary Button */}
+        <button
+          onClick={() => setPlaying(!playing)}
+          className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition shrink-0 ${
+            playing
+              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40'
+              : 'bg-jindo-blue text-white shadow-sm hover:opacity-95'
+          }`}
+        >
+          {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+          <span>{playing ? t(lang, 'topbar.pause') : t(lang, 'topbar.play')}</span>
+        </button>
+
+        {/* Playback Settings Popover (Speed, Step, Reset, Seed) */}
+        <div className="relative shrink-0">
           <button
-            onClick={() => setPlaying(!playing)}
-            title={playing ? t(lang, 'topbar.pause') : t(lang, 'topbar.play')}
-            className={`px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 ${
-              playing ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-600 text-white'
-            }`}
+            onClick={() => setOpenMenu(openMenu === 'playback' ? null : 'playback')}
+            className="px-2.5 py-1.5 rounded-full bg-jm-pill hover:bg-jm-accentSoft border border-jm-border text-xs font-semibold text-jm-text flex items-center gap-1.5 transition"
           >
-            {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span className="hidden md:inline">{playing ? t(lang, 'topbar.pause') : t(lang, 'topbar.play')}</span>
+            <Gauge className="w-3.5 h-3.5 text-jindo-blue" />
+            <span className="font-mono">{speed}×</span>
+            <ChevronDown className="w-3.5 h-3.5 text-jm-textMuted" />
           </button>
-          <button
-            onClick={() => {
-              setPlaying(false);
-              stepOnce(1.0);
-            }}
-            title={t(lang, 'topbar.step')}
-            className="p-1.5 rounded text-slate-300 hover:bg-slate-800"
-          >
-            <StepForward className="w-3.5 h-3.5" />
-          </button>
-          {([1, 5, 10, 20] as const).map((sp) => (
-            <button
-              key={sp}
-              onClick={() => setSpeed(sp)}
-              className={`px-1.5 py-0.5 rounded text-[11px] font-mono ${
-                speed === sp ? 'bg-sky-600 text-white font-bold' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {sp}×
-            </button>
-          ))}
-          <button onClick={resetSim} title={t(lang, 'topbar.reset')} className="p-1.5 rounded text-slate-300 hover:bg-slate-800">
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
+
+          {openMenu === 'playback' && (
+            <div className="absolute left-0 top-11 w-64 jm-card rounded-2xl p-3.5 space-y-3 z-50">
+              <div className="text-xs font-bold text-jm-text flex items-center justify-between">
+                <span>{t(lang, 'topbar.playback')}</span>
+                <span className="font-mono text-jindo-blue">{speed}×</span>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {([1, 5, 10, 20] as const).map((sp) => (
+                  <button
+                    key={sp}
+                    onClick={() => setSpeed(sp)}
+                    className={`py-1.5 rounded-lg text-xs font-mono font-bold transition ${
+                      speed === sp ? 'bg-jindo-navy text-white' : 'bg-jm-pill text-jm-text hover:bg-jm-accentSoft'
+                    }`}
+                  >
+                    {sp}×
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    setPlaying(false);
+                    stepOnce(1.0);
+                  }}
+                  className="flex-1 py-1.5 rounded-lg bg-jm-pill hover:bg-jm-accentSoft text-xs font-semibold text-jm-text flex items-center justify-center gap-1"
+                >
+                  <StepForward className="w-3.5 h-3.5" />
+                  {t(lang, 'topbar.step')}
+                </button>
+                <button
+                  onClick={() => {
+                    resetSim();
+                    setOpenMenu(null);
+                  }}
+                  className="flex-1 py-1.5 rounded-lg bg-jm-pill hover:bg-jm-accentSoft text-xs font-semibold text-jm-text flex items-center justify-center gap-1"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {t(lang, 'topbar.reset')}
+                </button>
+              </div>
+              <label className="flex items-center justify-between gap-2 text-xs text-jm-textSub pt-1 border-t border-jm-border">
+                <span>{t(lang, 'topbar.seed')}</span>
+                <input
+                  type="number"
+                  value={seed}
+                  onChange={(e) => setSeed(Number(e.target.value) || 20261216)}
+                  className="w-28 bg-jm-cardMuted border border-jm-border rounded-lg px-2 py-1 text-xs text-jm-text font-mono"
+                />
+              </label>
+            </div>
+          )}
         </div>
 
-        {/* Scenario Selector */}
+        {/* Scenario Dropdown */}
         <select
           value={scenarioId}
           onChange={(e) => selectScenario(e.target.value as 'S1' | 'S2' | 'S3' | 'free')}
-          className="bg-slate-950 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
+          className="max-w-[165px] bg-jm-pill border border-jm-border rounded-full px-2.5 py-1.5 text-xs font-semibold text-jm-text focus:outline-none focus:border-jindo-blue cursor-pointer"
         >
           <option value="S1">{t(lang, 'topbar.scenario.S1')}</option>
           <option value="S2">{t(lang, 'topbar.scenario.S2')}</option>
@@ -122,103 +191,130 @@ export const TopBar: React.FC = () => {
           <option value="free">{t(lang, 'topbar.scenario.free')}</option>
         </select>
 
-        {/* Smart vs Baseline Toggle */}
-        <div className="flex items-center rounded-md bg-slate-950 border border-slate-800 p-0.5">
-          {(['smart', 'baseline'] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => setMode(m)}
-              className={`px-2 py-0.5 rounded text-[11px] font-semibold transition ${
-                mode === m
-                  ? m === 'smart'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-orange-600 text-white'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {t(lang, `topbar.mode.${m}`)}
-            </button>
-          ))}
-        </div>
-
-        {/* Seed Input */}
-        <label className="hidden 2xl:flex items-center gap-1 text-[11px] text-slate-400">
-          <span>{t(lang, 'topbar.seed')}</span>
-          <input
-            type="number"
-            value={seed}
-            onChange={(e) => setSeed(Number(e.target.value) || 20261216)}
-            className="w-20 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-slate-200 font-mono"
-          />
-        </label>
+        {/* Smart vs Baseline Dropdown */}
+        <select
+          value={mode}
+          onChange={(e) => setMode(e.target.value as 'smart' | 'baseline')}
+          className={`max-w-[140px] rounded-full px-2.5 py-1.5 text-xs font-bold border focus:outline-none cursor-pointer ${
+            mode === 'smart'
+              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+              : 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
+          }`}
+        >
+          <option value="smart">{t(lang, 'topbar.mode.smart')}</option>
+          <option value="baseline">{t(lang, 'topbar.mode.baseline')}</option>
+        </select>
       </div>
 
-      {/* Right: Button 1 / 2 / 3 (3 Primary Views) + Controls + Record + Language */}
+      {/* Right: All-in-One Subview Dropdown (when All-in-One) + Layout Toggle + Theme + Language + Tools */}
       <div className="flex items-center gap-2 shrink-0">
-        <div className="flex items-center bg-slate-950 border border-slate-700 rounded-lg p-0.5">
-          {(
-            [
-              { id: 'live', icon: Cpu, key: 'topbar.view.live' },
-              { id: 'comparison', icon: Layers, key: 'topbar.view.comparison' },
-              { id: 'editor', icon: MapIcon, key: 'topbar.view.editor' },
-            ] as { id: MainView; icon: React.ElementType; key: string }[]
-          ).map(({ id, icon: Icon, key }) => (
-            <button
-              key={id}
-              onClick={() => setActiveMainView(id)}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition ${
-                activeMainView === id
-                  ? 'bg-sky-600 text-white shadow'
-                  : 'text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{t(lang, key)}</span>
-            </button>
-          ))}
+        {layoutMode === 'allinone' && (
+          <select
+            value={activeMainView}
+            onChange={(e) => setActiveMainView(e.target.value as MainView)}
+            className="bg-jindo-navy text-white rounded-full px-3 py-1.5 text-xs font-bold cursor-pointer focus:outline-none"
+          >
+            <option value="live">{t(lang, 'topbar.view.live')}</option>
+            <option value="comparison">{t(lang, 'topbar.view.comparison')}</option>
+            <option value="editor">{t(lang, 'topbar.view.editor')}</option>
+          </select>
+        )}
+
+        {/* Paged vs All-in-One Layout Mode Pill */}
+        <div className="flex items-center bg-jm-pill border border-jm-border rounded-full p-0.5">
+          <button
+            onClick={() => setLayoutMode('paged')}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition ${
+              layoutMode === 'paged' ? 'bg-jindo-navy text-white shadow-sm' : 'text-jm-textMuted hover:text-jm-text'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>{t(lang, 'topbar.layout.paged')}</span>
+          </button>
+          <button
+            onClick={() => setLayoutMode('allinone')}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition ${
+              layoutMode === 'allinone' ? 'bg-jindo-navy text-white shadow-sm' : 'text-jm-textMuted hover:text-jm-text'
+            }`}
+          >
+            <Columns2 className="w-3.5 h-3.5" />
+            <span>{t(lang, 'topbar.layout.allinone')}</span>
+          </button>
         </div>
 
+        {/* Light / Dark Theme Toggle */}
         <button
-          onClick={() => setPresenterDrawerOpen(!presenterDrawerOpen)}
-          className={`px-2 py-1 rounded-md text-xs font-medium border flex items-center gap-1 ${
-            presenterDrawerOpen
-              ? 'bg-indigo-600 border-indigo-400 text-white'
-              : 'bg-slate-950 border-slate-700 text-slate-300 hover:bg-slate-800'
-          }`}
-          title={t(lang, 'topbar.controls')}
+          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+          title={theme === 'light' ? t(lang, 'topbar.theme.dark') : t(lang, 'topbar.theme.light')}
+          className="px-2.5 py-1.5 rounded-full bg-jm-pill hover:bg-jm-accentSoft border border-jm-border text-xs font-semibold text-jm-text flex items-center gap-1.5 transition"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span className="hidden lg:inline">{t(lang, 'topbar.controls')}</span>
+          {theme === 'light' ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-sky-400" />}
+          <span className="hidden md:inline">{t(lang, `topbar.theme.${theme}`)}</span>
         </button>
 
-        <button
-          onClick={() => setRecordingMode(true)}
-          className="px-2 py-1 rounded-md text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300 hover:bg-slate-800 flex items-center gap-1"
-          title={t(lang, 'topbar.record')}
-        >
-          <Video className="w-3.5 h-3.5 text-rose-400" />
-        </button>
+        {/* Language Dropdown */}
+        <div className="flex items-center bg-jm-pill border border-jm-border rounded-full px-2 py-1">
+          <Globe className="w-3.5 h-3.5 text-jindo-blue mr-1" />
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value as Lang)}
+            className="bg-transparent text-xs font-semibold text-jm-text focus:outline-none cursor-pointer"
+          >
+            <option value="en">EN</option>
+            <option value="zh-TW">繁體</option>
+            <option value="zh-CN">简体</option>
+          </select>
+        </div>
 
-        {/* Language Switcher */}
-        <div className="flex items-center bg-slate-950 border border-slate-700 rounded-md p-0.5">
-          <Globe className="w-3 h-3 text-slate-400 mx-1" />
-          {(
-            [
-              { code: 'en', label: 'EN' },
-              { code: 'zh-TW', label: '繁' },
-              { code: 'zh-CN', label: '简' },
-            ] as { code: Lang; label: string }[]
-          ).map((l) => (
-            <button
-              key={l.code}
-              onClick={() => setLang(l.code)}
-              className={`px-1.5 py-0.5 rounded text-[11px] font-semibold ${
-                lang === l.code ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {l.label}
-            </button>
-          ))}
+        {/* Tools Popover (Presenter Controls, 16:9 Record, Pop-out Nurse Tab) */}
+        <div className="relative">
+          <button
+            onClick={() => setOpenMenu(openMenu === 'tools' ? null : 'tools')}
+            className={`px-2.5 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition ${
+              presenterDrawerOpen
+                ? 'bg-jindo-blue border-jindo-blue text-white'
+                : 'bg-jm-pill hover:bg-jm-accentSoft border-jm-border text-jm-text'
+            }`}
+          >
+            <Wrench className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">{t(lang, 'topbar.tools')}</span>
+            <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+          </button>
+
+          {openMenu === 'tools' && (
+            <div className="absolute right-0 top-11 w-56 jm-card rounded-2xl p-2 space-y-1 z-50">
+              <button
+                onClick={() => {
+                  setPresenterDrawerOpen(!presenterDrawerOpen);
+                  setOpenMenu(null);
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
+              >
+                <SlidersHorizontal className="w-4 h-4 text-jindo-blue" />
+                <span>{t(lang, 'topbar.controls')}</span>
+              </button>
+              <button
+                onClick={() => {
+                  setRecordingMode(true);
+                  setOpenMenu(null);
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
+              >
+                <Video className="w-4 h-4 text-jindo-alert" />
+                <span>{t(lang, 'topbar.record')}</span>
+              </button>
+              <button
+                onClick={() => {
+                  window.open('?view=nurse&ward=2A', '_blank', 'noopener');
+                  setOpenMenu(null);
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
+              >
+                <ExternalLink className="w-4 h-4 text-emerald-600" />
+                <span>{t(lang, 'topbar.popoutNurse')}</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>
