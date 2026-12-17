@@ -1,0 +1,231 @@
+{
+  "generatedAt": "2026-12-17T19:32:40.421Z",
+  "package": {
+    "name": "jindocloud-simulator",
+    "private": true,
+    "version": "1.1.0",
+    "type": "module",
+    "scripts": {
+      "dev": "vite",
+      "build": "tsc --noEmit && vite build",
+      "preview": "vite preview",
+      "test": "vitest run",
+      "test:watch": "vitest"
+    },
+    "dependencies": {
+      "@react-three/drei": "^9.114.3",
+      "@react-three/fiber": "^8.17.10",
+      "lucide-react": "^0.460.0",
+      "react": "^18.3.1",
+      "react-dom": "^18.3.1",
+      "recharts": "^2.13.3",
+      "three": "^0.169.0",
+      "zustand": "^5.0.1"
+    },
+    "devDependencies": {
+      "@types/react": "^18.3.12",
+      "@types/react-dom": "^18.3.1",
+      "@types/three": "^0.169.0",
+      "@vitejs/plugin-react": "^4.3.4",
+      "autoprefixer": "^10.4.20",
+      "postcss": "^8.4.49",
+      "tailwindcss": "^3.4.14",
+      "typescript": "^5.6.3",
+      "vitest": "^2.1.5"
+    }
+  },
+  "gitCommit": "8cbec4cba2ed8fbb2004d2f908550b41c182dcff",
+  "phaseRun": "validation",
+  "phases": {
+    "exploration": {
+      "seeds": "20261216..20261245",
+      "count": 30
+    },
+    "validation": {
+      "seeds": "20270101..20270130",
+      "count": 30
+    }
+  },
+  "scenarios": [
+    "S1",
+    "S2",
+    "S3",
+    "S3b"
+  ],
+  "groups": [
+    "legacy",
+    "fair_reactive",
+    "fair_forecast",
+    "smart"
+  ],
+  "s3Grid2x2": [
+    {
+      "key": "grid_off_off",
+      "label": "allowReassign=F, useP0Preemption=F",
+      "allowReassign": false,
+      "useP0Preemption": false
+    },
+    {
+      "key": "grid_reassign_only",
+      "label": "allowReassign=T, useP0Preemption=F",
+      "allowReassign": true,
+      "useP0Preemption": false
+    },
+    {
+      "key": "grid_preempt_only",
+      "label": "allowReassign=F, useP0Preemption=T",
+      "allowReassign": false,
+      "useP0Preemption": true
+    },
+    {
+      "key": "grid_both_on",
+      "label": "allowReassign=T, useP0Preemption=T",
+      "allowReassign": true,
+      "useP0Preemption": true
+    }
+  ],
+  "groupSwitches": {
+    "legacy": {
+      "useLayeredAssignment": false,
+      "useAging": false,
+      "useDueScore": false,
+      "useElevatorForecast": false,
+      "useSpaceTimeReservation": false,
+      "useP0Preemption": true,
+      "allowReassign": false,
+      "useComfortCost": false
+    },
+    "fair_reactive": {
+      "useLayeredAssignment": false,
+      "useAging": true,
+      "useDueScore": true,
+      "useElevatorForecast": false,
+      "useSpaceTimeReservation": false,
+      "useP0Preemption": true,
+      "allowReassign": false,
+      "useComfortCost": false
+    },
+    "fair_forecast": {
+      "useLayeredAssignment": false,
+      "useAging": true,
+      "useDueScore": true,
+      "useElevatorForecast": true,
+      "useSpaceTimeReservation": false,
+      "useP0Preemption": true,
+      "allowReassign": false,
+      "useComfortCost": false
+    },
+    "smart": {
+      "useLayeredAssignment": true,
+      "useAging": true,
+      "useDueScore": true,
+      "useElevatorForecast": true,
+      "useSpaceTimeReservation": true,
+      "useP0Preemption": true,
+      "allowReassign": true,
+      "useComfortCost": true
+    }
+  },
+  "params": {
+    "baseScores": {
+      "P0": 1000,
+      "P1": 500,
+      "P2": 200,
+      "P3": 100,
+      "P4": 10
+    },
+    "waitLimitsMin": {
+      "P0": 0,
+      "P1": 5,
+      "P2": 15,
+      "P3": 20,
+      "P4": 60
+    },
+    "kAgePerMin": 5,
+    "kDue": 300,
+    "tReserveMin": 10,
+    "wP": 3,
+    "bMin": 30,
+    "wB": 0.2,
+    "wS": 2,
+    "minBatteryDispatch": 20,
+    "disqualifyCost": 1000000,
+    "dispatchIntervalS": 1,
+    "serviceRewardS": 3600,
+    "batteryPenaltyS": 180,
+    "reassignPenaltyS": 120,
+    "reassignMinGainS": 60,
+    "speedEmpty": 1,
+    "speedLoaded": 0.6,
+    "speedTurnEmpty": 0.4,
+    "speedTurnLoaded": 0.3,
+    "speedSingleLaneLoaded": 0.5,
+    "alpha": 1.5,
+    "beta": 2,
+    "turnAngleDeg": 30,
+    "thresholdPenaltyS": 5,
+    "slopePenaltyPerDegS": 3,
+    "comfortWeightS": 10,
+    "loadedComfortMultiplier": 1.5,
+    "maxLoadedSlopeDeg": 2,
+    "timeSlotS": 1,
+    "stHorizonS": 120,
+    "goalHoldSlots": 10,
+    "stMoveBias": 0.01,
+    "junctionWaitExtraCost": 0.25,
+    "replanLagThresholdS": 15,
+    "elevatorChangeReplanS": 30,
+    "stNoPathAlertS": 30,
+    "rideTimePerFloorS": 6,
+    "doorTimeS": 8,
+    "bedBoardTimeS": 10,
+    "personBoardTimeS": 6,
+    "lambdaMinPerPerson": 0.1,
+    "cycleSmoothAlpha": 0.2,
+    "defaultCycleMin": 1.5,
+    "dockingStepDurationsS": [
+      20,
+      3,
+      8,
+      5,
+      6,
+      4,
+      10
+    ],
+    "undockingDurationS": 30,
+    "disinfectionDurationS": 300,
+    "batteryDrainEmptyPerMin": 0.3,
+    "batteryDrainLoadedPerMin": 0.5,
+    "batteryChargePerMin": 2,
+    "dualLaneHeadwayMm": 3000,
+    "lobbyCapacityBeds": 2,
+    "oxygenSafeLimitMin": 30,
+    "crowdUpdateIntervalS": 5,
+    "trackCapMin": 60,
+    "collisionDistMm": 800,
+    "nearMissDistMm": 1500,
+    "minHeadwayS": 2,
+    "maxLookaheadSegments": 2,
+    "bedLengthMm": 2200,
+    "revokeAckDelayS": 0.5,
+    "revokeAckTimeoutS": 5,
+    "elevatorSwitchWaitS": 180,
+    "maxDeadlockCascadeDepth": 2
+  },
+  "overdueDefinitions": {
+    "dispatch_overdue": "QUEUED/dispatch wait exceeding waitLimitsMin[priority] (for P1-P4 where waitLimit > 0; P0=0 excluded)",
+    "pickup_overdue": "Wait until robot arrivedPickupAt (or horizon end) exceeding waitLimitsMin[priority] (for P1-P4 where waitLimit > 0; P0=0 excluded)"
+  },
+  "primaryMetrics": [
+    "avg_completion_min",
+    "avg_p0p1_response_min",
+    "p0_pickup_median",
+    "p2_p4_trunc_median",
+    "p2_p4_trunc_p95",
+    "incomplete_rate",
+    "pickup_overdue_rate",
+    "invariant_violation_count",
+    "k5_collision_episodes"
+  ],
+  "elapsedSeconds": 136.08
+}
