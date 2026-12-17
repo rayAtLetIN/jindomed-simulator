@@ -22,7 +22,11 @@ A browser-native, zero-backend simulation platform for the **JindoMed / JindoClo
   - **Traffic Management & Deadlock Resolution**: Atomic single-lane span locks, 3m dual-lane headway, 3-color DFS Wait-For Graph cycle detection, and up to 2-level cascade retreat.
   - **Emergency P0 Preemption & Baseline Comparison**: Immediate P0 fleet preemption vs. greedy FIFO nearest-robot baseline.
 - **4-Floor 3D Hospital Visualization (`src/ui/scene3d/`)**:
-  - Calibrated 4-floor architectural stack (`F1`–`F4`), 3 vertical elevator shafts (`L1`, `L2`, `L3 Isolation`), procedural JindoBase v1 telescoping clamp-arm robots + stretcher beds, `InstancedMesh` crowd dots, Space-Time reservation blocks, and `Architectural 3D` / `Clean Plan` style toggle.
+  - English-labeled, calibrated 4-floor transparent floor plans (`F1`–`F4`), 3 vertical elevator shafts (`L1`, `L2`, `L3 Isolation`), procedural JindoBase v1 telescoping clamp-arm robots + stretcher beds with angled leader-line callout tags & ground status rings, `InstancedMesh` crowd dots, Space-Time reservation blocks, and `Architectural 3D` / `Clean Plan` style toggle.
+  - On-screen collapsible 3D Navigation Pad (holdable Pan D-Pad, Rotate, Tilt, Zoom, `1:1` Reset, and Mouse/Keyboard guide) plus one-click **Expand / Compact Floors** toggle & **Floor Spacing** slider (`6m–36m/floor`) to inspect intermediate floors cleanly.
+- **JindoMed Theme, Dual Layouts & Full 3-Language JSON Localization**:
+  - Light/Dark mode toggle and **Paged** (clean multi-page workflow) / **All-in-One** (unified command center) layouts with persisted preferences.
+  - Complete **English / 繁體中文 / 简体中文** UI translation centralized in `src/data/i18n/{en,zh-TW,zh-CN}.json` for easy wording updates, verified by automated key & placeholder parity tests.
 - **Nurse Tablet App, Management Console & Service Layer Inspector**:
   - Complete A1–A13 clinical ordering, 7-step docking boarding guide, operational stop, and department handover.
   - Real-time 5-tab JindoCloud Service Layer inspector (Task Management, Dispatch Engine cost matrix, Path Planning, Wait-For Graph, Real-time Monitoring).
@@ -39,7 +43,7 @@ npm run dev
 
 ### Verification & Testing
 
-Run all 16 unit & simulation verification suites (`T1–T16`, including 30-seed safety invariants and determinism checks):
+Run all 9 test suites / 23 tests (covering `T1–T16` engine safety invariants, 30-seed stress checks, determinism, and 3-language i18n dictionary parity):
 
 ```bash
 npm test
@@ -79,7 +83,11 @@ Deploy `dist/` to any static web host (no backend server or database required).
   - **交通管理與死鎖解除**：單線走廊整段原子鎖定、雙線 3m 跟車間距、3 色 DFS 等待圖（Wait-For Graph）找環與最多 2 層連鎖後退讓路。
   - **P0 緊急搶占與基線對照模式**：P0 任務立即觸發車隊搶占與電梯插隊，並可一鍵切換為「就近指派 + 最短路徑」基線模式進行對比。
 - **4 層醫院 3D 視覺化場景（`src/ui/scene3d/`）**：
-  - 精準對齊的 4 層建築底圖（`F1`–`F4`）、3 座貫穿各層的透明電梯井（`L1`、`L2`、`L3 隔離專用`）、依尺寸規範建模的 JindoBase 版本一伸縮夾持機械人與轉運病床、`InstancedMesh` 動態人流圓點、時空預約方塊，並支援「3D 建築風格 / 純淨平面圖」切換。
+  - 英文標註且精準對齊的 4 層透明去背建築底圖（`F1`–`F4`）、3 座貫穿各層的透明電梯井（`L1`、`L2`、`L3 隔離專用`）、依尺寸規範建模的 JindoBase 版本一伸縮夾持機械人與轉運病床（搭配右上斜角引線編號標籤與地面狀態環）、`InstancedMesh` 動態人流圓點、時空預約方塊，並支援「3D 建築風格 / 純淨平面圖」切換。
+  - 右下角可收合 **3D 視角控制面板**（支援長按平移十字鍵、旋轉、俯仰、縮放、`1:1` 重設及滑鼠/快捷鍵說明），以及一鍵 **展開/收合樓層** 與 **樓層間距滑桿**（`6m–36m/層`），便於透視查看中間樓層細節。
+- **JindoMed 品牌主題、雙版面與三語系 JSON 集中管理**：
+  - 支援淺色／深色主題切換，以及 **分頁精簡版（Paged）/ 單頁總覽版（All-in-One）** 雙版面無縫切換。
+  - 全介面支援 **English / 繁體中文 / 簡體中文**，所有介面文字集中於 `src/data/i18n/{en,zh-TW,zh-CN}.json`，方便直接修改文案並透過自動化測試校驗鍵名與佔位符一致性。
 - **護士平板 App、調度管理平台與服務層即時監控**：
   - 完整支援 A1–A13 臨床下單、7 步驟上床對接引導、受控操作停止與接收科室確認交接。
   - 右下角 **JindoCloud 服務層 5 模組即時檢視器**（任務管理、調度引擎成本矩陣、路徑規劃、交通管理等待圖 SVG、實時監控）。
@@ -96,7 +104,7 @@ npm run dev
 
 ### 測試與建置驗證
 
-執行全部 16 項單元與模擬驗證測試（`T1–T16`，包含 30 隨機種子零衝突驗證與可重現性檢查）：
+執行全部 9 個測試檔 / 23 項測試（涵蓋 `T1–T16` 引擎安全不變量、30 隨機種子壓力測試、可重現性檢查及三語系字典一致性校驗）：
 
 ```bash
 npm test
@@ -136,7 +144,11 @@ npm run build
   - **交通管理与死锁解除**：单线走廊整段原子锁定、双线 3m 跟车间距、3 色 DFS 等待图（Wait-For Graph）找环与最多 2 层连锁后退让路。
   - **P0 紧急抢占与基线对照模式**：P0 任务立即触发车队抢占与电梯插队，并可一键切换为「就近指派 + 最短路径」基线模式进行对比。
 - **4 层医院 3D 可视化场景（`src/ui/scene3d/`）**：
-  - 精准对齐的 4 层建筑底图（`F1`–`F4`）、3 座贯穿各层的透明电梯井（`L1`、`L2`、`L3 隔离专用`）、按尺寸规范建模的 JindoBase 版本一伸缩夹持机器人与转运病床、`InstancedMesh` 动态人流圆点、时空预约方块，并支持「3D 建筑风格 / 纯净平面图」切换。
+  - 英文标注且精准对齐的 4 层透明去背建筑底图（`F1`–`F4`）、3 座贯穿各层的透明电梯井（`L1`、`L2`、`L3 隔离专用`）、按尺寸规范建模的 JindoBase 版本一伸缩夹持机器人与转运病床（搭配右上斜角引线编号标签与地面状态环）、`InstancedMesh` 动态人流圆点、时空预约方块，并支持「3D 建筑风格 / 纯净平面图」切换。
+  - 右下角可收合 **3D 视角控制面板**（支持长按平移十字键、旋转、俯仰、缩放、`1:1` 重设及鼠标/快捷键说明），以及一键 **展开/收起楼层** 与 **楼层间距滑块**（`6m–36m/层`），便于透视查看中间楼层细节。
+- **JindoMed 品牌主题、双版面与三语系 JSON 集中管理**：
+  - 支持浅色／深色主题切换，以及 **分页精简版（Paged）/ 单页总览版（All-in-One）** 双版面无缝切换。
+  - 全界面支持 **English / 繁體中文 / 简体中文**，所有界面文字集中于 `src/data/i18n/{en,zh-TW,zh-CN}.json`，方便直接修改文案并通过自动化测试校验键名与占位符一致性。
 - **护士平板 App、调度管理平台与服务层实时监控**：
   - 完整支持 A1–A13 临床下单、7 步骤上床对接引导、受控操作停止与接收科室确认交接。
   - 右下角 **JindoCloud 服务层 5 模块实时检视器**（任务管理、调度引擎成本矩阵、路径规划、交通管理等待图 SVG、实时监控）。
@@ -153,7 +165,7 @@ npm run dev
 
 ### 测试与构建验证
 
-运行全部 16 项单元与模拟验证测试（`T1–T16`，包含 30 随机种子零冲突验证与可重现性检查）：
+运行全部 9 个测试文件 / 23 项测试（涵盖 `T1–T16` 引擎安全不变量、30 随机种子压力测试、可重现性验证及三语系字典一致性校验）：
 
 ```bash
 npm test
