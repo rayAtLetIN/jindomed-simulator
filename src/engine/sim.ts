@@ -244,7 +244,7 @@ export class SimulationEngine implements Simulation {
       blockedEdges: this.blockedEdges,
     });
     if (orderEta.found) {
-      task.etaAtOrderS = Math.round(orderEta.totalCost * 10) / 10;
+      task.etaAtOrderS = Math.round(orderEta.totalEtaS * 10) / 10;
     }
 
     // Trigger immediate P0 dispatch/preemption if applicable (R2, A4)
@@ -894,11 +894,10 @@ export class SimulationEngine implements Simulation {
           isolation: t.clinicalFlags.isolation,
           crowdRhoByZone: crowdRho,
           elevatorWaitMinByIdAndFloor: elevWaits,
-          ignoreTurns: !this.switches.useComfortCost,
-          ignoreComfort: !this.switches.useComfortCost,
+          useComfortCost: this.switches.useComfortCost,
           blockedEdges: this.blockedEdges,
         });
-        const physicalS = pathRes.found ? pathRes.totalCost : Infinity;
+        const physicalS = pathRes.found ? pathRes.totalEtaS : Infinity;
         rowEta.push(physicalS);
         rowElig.push(pathRes.found);
       }
@@ -936,6 +935,28 @@ export class SimulationEngine implements Simulation {
       if (r.taskId === t.taskId && r.state === 'TO_PICKUP') {
         usedRobotIds.add(r.id);
         continue;
+      }
+
+      // Check A3 gain if t was already assigned to another robot prevR
+      if (t.robotId && t.robotId !== r.id) {
+        const prevR = this.robots.get(t.robotId);
+        if (prevR && prevR.taskId === t.taskId) {
+          const prevRemEtaS = this.getRemainingRouteEtaS(prevR);
+          const gainOverPrevS = prevRemEtaS - newEtaS;
+          if (gainOverPrevS <= this.params.reassignMinGainS) {
+            // Keep prevR on t; skip reassigning r to t for sub-threshold gain
+            continue;
+          }
+          t.reassignCount++;
+          t.reassignedEvents.push({
+            t: nowS,
+            reason: 'reassign',
+            fromRobot: prevR.id,
+            toRobot: r.id,
+            savedS: Math.round(gainOverPrevS),
+          });
+          this.releaseRobotFromTask(prevR);
+        }
       }
 
       // Check A3 reassign gain hysteresis if robot was already on a task
@@ -1013,12 +1034,11 @@ export class SimulationEngine implements Simulation {
           isolation: t.clinicalFlags.isolation,
           crowdRhoByZone: crowdRho,
           elevatorWaitMinByIdAndFloor: elevWaits,
-          ignoreTurns: !this.switches.useComfortCost,
-          ignoreComfort: !this.switches.useComfortCost,
+          useComfortCost: this.switches.useComfortCost,
           blockedEdges: this.blockedEdges,
         });
-        if (p.found && p.totalCost < bestCost) {
-          bestCost = p.totalCost;
+        if (p.found && p.totalEtaS < bestCost) {
+          bestCost = p.totalEtaS;
           bestR = r;
         }
       }
@@ -1119,12 +1139,11 @@ export class SimulationEngine implements Simulation {
           crowdRhoByZone: this.group === 'legacy' ? undefined : crowdRho,
           elevatorWaitMinByIdAndFloor: elevWaits,
           ignoreCrowd: this.group === 'legacy',
-          ignoreTurns: !this.switches.useComfortCost,
-          ignoreComfort: !this.switches.useComfortCost,
+          useComfortCost: this.group === 'legacy' ? false : this.switches.useComfortCost,
           blockedEdges: this.blockedEdges,
         });
-        if (p.found && p.totalCost < bestEta) {
-          bestEta = p.totalCost;
+        if (p.found && p.totalEtaS < bestEta) {
+          bestEta = p.totalEtaS;
           bestR = r;
         }
       }
@@ -1201,6 +1220,12 @@ export class SimulationEngine implements Simulation {
   ): void {
     const nowS = this.clock.simTimeS;
     this.retreatModeRobots.delete(robot.id);
+    if (task.robotId && task.robotId !== robot.id) {
+      const prevOwner = this.robots.get(task.robotId);
+      if (prevOwner && prevOwner.taskId === task.taskId) {
+        this.releaseRobotFromTask(prevOwner);
+      }
+    }
     task.robotId = robot.id;
     if (task.status === 'QUEUED') {
       this.tasks.transition(task.taskId, 'ASSIGNED', nowS, `Assigned to ${robot.id}`);
@@ -1227,11 +1252,10 @@ export class SimulationEngine implements Simulation {
           crowdRhoByZone: this.group === 'legacy' ? undefined : this.crowd.getRhoByZone(),
           elevatorWaitMinByIdAndFloor: this.switches.useElevatorForecast ? this.elevators.getAllPredictedWaits() : undefined,
           ignoreCrowd: this.group === 'legacy',
-          ignoreTurns: !this.switches.useComfortCost,
-          ignoreComfort: !this.switches.useComfortCost,
+          useComfortCost: this.group === 'legacy' ? false : this.switches.useComfortCost,
           blockedEdges: this.blockedEdges,
         });
-        task.etaAtDispatchS = Math.round((route.totalEtaS + dockDur + (transitEst.found ? transitEst.totalCost : 0)) * 10) / 10;
+        task.etaAtDispatchS = Math.round((route.totalEtaS + dockDur + (transitEst.found ? transitEst.totalEtaS : 0)) * 10) / 10;
       }
     }
 
@@ -1275,8 +1299,10 @@ export class SimulationEngine implements Simulation {
         crowdRhoByZone: this.crowd.getRhoByZone(),
         elevatorWaitMinByIdAndFloor: this.switches.useElevatorForecast ? this.elevators.getAllPredictedWaits() : undefined,
         ignoreCrowd: isLegacy,
-        ignoreTurns: isLegacy || !this.switches.useComfortCost,
-        ignoreComfort: isLegacy || !this.switches.useComfortCost,
+        ignoreTurns: isLegacy,
+        ignoreComfort: isLegacy,
+        useComfortCost: isLegacy ? false : this.switches.useComfortCost,
+        startTimeS: this.clock.simTimeS,
         blockedEdges: this.blockedEdges,
       }
     );
@@ -1641,8 +1667,9 @@ export class SimulationEngine implements Simulation {
         let targetSpeed = loaded
           ? Math.min(this.params.speedLoaded, edge.speedLimit, edge.singleLane ? this.params.speedSingleLaneLoaded : this.params.speedLoaded)
           : Math.min(this.params.speedEmpty, edge.speedLimit);
-        // Crowd slowdown
-        targetSpeed = targetSpeed / (1 + 0.4 * rho);
+        // P2: Single congestion speed reduction v(rho) = v / (1 + alpha * effRho) matching pathfinder
+        const effRho = Math.min(1, rho + (edge.wetFloor ? 0.35 : 0));
+        targetSpeed = targetSpeed / (1 + this.params.alpha * effRho);
 
         // Dual-lane headway (Spec 6.6: 3m headway)
         let headwayHold = false;
