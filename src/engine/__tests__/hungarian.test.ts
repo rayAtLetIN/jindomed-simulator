@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hungarianAssign, buildAssignmentCostMatrix } from '../dispatch/hungarian';
+import { assignLayer, hungarianAssign } from '../dispatch/hungarian';
 import { SeededRNG } from '../rng';
 import { DEFAULT_PARAMS } from '../params';
 
@@ -55,25 +55,30 @@ describe('T4, T5, T6, T7 - Hungarian Algorithm & Priority Cost Matrix', () => {
     ]);
   });
 
-  it('T6: priority multiplier routes fastest R1 to urgent task when w_p=3', () => {
-    // ETA: [[2, 1], [4, 4]], normalized scores S~ = [1.0, 0.2], w_p = 3
-    const etaMin = [
-      [2, 1],
-      [4, 4],
-    ];
-    const scores = [1000, 200];
-    const mat = buildAssignmentCostMatrix(
-      etaMin,
-      scores,
-      [100, 100],
-      [false, false],
-      [true, true],
+  it('T6 (R2): single-layer cost in seconds pairs robots with highest service reward minus ETA and uses standby for excess robots', () => {
+    const res = assignLayer(
+      [
+        { id: 'R1', battery: 100 },
+        { id: 'R2', battery: 100 },
+      ],
+      [
+        { taskId: 'T_P2a', dynamicScore: 250 },
+        { taskId: 'T_P2b', dynamicScore: 200 },
+      ],
+      [
+        [120, 180],
+        [180, 600],
+      ],
+      [
+        [true, true],
+        [true, true],
+      ],
       DEFAULT_PARAMS
     );
-    const res = hungarianAssign(mat);
-    // R1 (row 0) should be assigned to Urgent (col 0)
-    expect(res.pairs).toContainEqual([0, 0]);
-    expect(res.pairs).toContainEqual([1, 1]);
+    // R1->T_P2b (180s), R2->T_P2a (180s) sums 360s vs 720s
+    expect(res.assignments).toContainEqual([0, 1]);
+    expect(res.assignments).toContainEqual([1, 0]);
+    expect(res.standbyRobotIndices).toEqual([]);
   });
 
   it('T7: matches brute force across 1,000 random matrices (n=2..7) and preserves assignment under column shift', () => {

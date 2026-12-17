@@ -7,7 +7,8 @@ export interface HungarianResult {
 
 /**
  * Exact O(n^3) Kuhn-Munkres / Jonker-Volgenant shortest-augmenting-path solver
- * for rectangular (R x C) cost matrices, with zero external dependencies (Spec 6.3).
+ * for rectangular (R x C) cost matrices, with zero external dependencies (Spec 6.3, TD 6.2).
+ * Safely handles Infinity / non-finite infeasible cells without NaN.
  */
 export function hungarianAssign(costMatrix: number[][]): HungarianResult {
   const numRows = costMatrix.length;
@@ -15,18 +16,31 @@ export function hungarianAssign(costMatrix: number[][]): HungarianResult {
   const numCols = costMatrix[0].length;
   if (numCols === 0) return { pairs: [], totalCost: 0 };
 
-  // Handle rectangular matrices by transposing internally if numRows > numCols,
-  // or zero-padding columns so numRows <= numCols.
+  // Compute safe finite BIG substitute for non-finite entries so (BIG - u - v) never produces NaN
+  let maxAbs = 1;
+  for (let r = 0; r < numRows; r++) {
+    for (let c = 0; c < numCols; c++) {
+      const val = costMatrix[r][c];
+      if (Number.isFinite(val)) {
+        const a = Math.abs(val);
+        if (a > maxAbs) maxAbs = a;
+      }
+    }
+  }
+  const BIG = maxAbs * (Math.max(numRows, numCols) + 2) * 100 + 1e9;
+
   const transposed = numRows > numCols;
   const R = transposed ? numCols : numRows;
   const C = transposed ? numRows : numCols;
 
-  const getCost = (r: number, c: number): number => (transposed ? costMatrix[c][r] : costMatrix[r][c]);
+  const getCost = (r: number, c: number): number => {
+    const raw = transposed ? costMatrix[c][r] : costMatrix[r][c];
+    return Number.isFinite(raw) ? raw : BIG;
+  };
 
-  // Classic 1-indexed O(R * C^2) Hungarian algorithm (u, v potentials + augmenting path)
   const u = new Float64Array(R + 1);
   const v = new Float64Array(C + 1);
-  const p = new Int32Array(C + 1); // p[j] = matched row for column j
+  const p = new Int32Array(C + 1);
   const way = new Int32Array(C + 1);
 
   for (let i = 1; i <= R; i++) {
@@ -85,8 +99,11 @@ export function hungarianAssign(costMatrix: number[][]): HungarianResult {
     if (c >= 0) {
       const origR = transposed ? c : r;
       const origC = transposed ? r : c;
-      pairs.push([origR, origC]);
-      totalCost += costMatrix[origR][origC];
+      const raw = costMatrix[origR][origC];
+      if (Number.isFinite(raw)) {
+        pairs.push([origR, origC]);
+        totalCost += raw;
+      }
     }
   }
   pairs.sort((a, b) => a[0] - b[0]);
@@ -94,46 +111,102 @@ export function hungarianAssign(costMatrix: number[][]): HungarianResult {
   return { pairs, totalCost };
 }
 
+export interface LayerRobotInput {
+  id: string;
+  battery: number;
+  currentTaskId?: string;
+}
+
+export interface LayerTaskInput {
+  taskId: string;
+  dynamicScore: number;
+}
+
+export interface LayerAssignResult {
+  assignments: [number, number][]; // [robotIdx, taskIdx] into input arrays
+  standbyRobotIndices: number[];
+  costMatrix: number[][]; // n_r x (n_t + n_r) with Infinity for ineligible, 0 for standby
+  normScores: number[];
+}
+
 /**
- * Builds the dispatch cost matrix C_ij per Tech Doc 6.2 & Spec 6.3:
- * C_ij = (1 + w_p * S~_j) * ETA_{i->j} + w_b * max(0, b_min - b_i) + w_s * s_ij
+ * R2 & TD 6.2 Single-Layer Strict-Priority Hungarian Assignment (all units in seconds).
+ * For n_r robots and n_t tasks in this layer:
+ *   C_ij = etaS_ij + batteryPenaltyS_i + reassignPenaltyS_ij - M * (1 + S~_j)   for j < n_t (if eligible)
+ *        = Infinity                                                            if ineligible
+ *   C_{i, n_t + i} = 0  (standby column for robot i)
+ *   C_{i, n_t + k} = Infinity (k != i)
  */
-export function buildAssignmentCostMatrix(
-  etaMinMatrix: number[][],
-  taskScores: number[],
-  robotBatteries: number[],
-  robotReassignFlags: boolean[],
-  eligibilityMatrix: boolean[] | boolean[][],
+export function assignLayer(
+  robots: LayerRobotInput[],
+  tasks: LayerTaskInput[],
+  etaSMatrix: number[][],
+  eligibilityMatrix: boolean[][],
   params: Params
-): number[][] {
-  const numRobots = etaMinMatrix.length;
-  const numTasks = taskScores.length;
-  const maxScore = Math.max(1, ...taskScores);
+): LayerAssignResult {
+  const nr = robots.length;
+  const nt = tasks.length;
+  if (nr === 0 || nt === 0) {
+    return {
+      assignments: [],
+      standbyRobotIndices: robots.map((_, i) => i),
+      costMatrix: [],
+      normScores: [],
+    };
+  }
 
-  const isEligible = (i: number, j: number): boolean => {
-    if (Array.isArray(eligibilityMatrix[0])) {
-      return (eligibilityMatrix as boolean[][])[i][j];
-    }
-    return (eligibilityMatrix as boolean[])[i];
-  };
+  const maxScore = Math.max(0, ...tasks.map((t) => t.dynamicScore));
+  const normScores = tasks.map((t) =>
+    maxScore > 0 ? Math.max(0, Math.min(1, t.dynamicScore / maxScore)) : 0
+  );
+  const M = params.serviceRewardS;
+  const battRange = Math.max(1, params.bMin - params.minBatteryDispatch);
 
-  const mat: number[][] = [];
-  for (let i = 0; i < numRobots; i++) {
-    const row: number[] = [];
-    const battPenalty = params.wB * Math.max(0, params.bMin - robotBatteries[i]);
-    const reassignPenalty = robotReassignFlags[i] ? params.wS : 0;
+  const costMatrix: number[][] = [];
+  for (let i = 0; i < nr; i++) {
+    const r = robots[i];
+    const row = new Array<number>(nt + nr).fill(Infinity);
+    const lowBattFrac = r.battery < params.bMin ? Math.min(1, (params.bMin - r.battery) / battRange) : 0;
+    const battPenaltyS = lowBattFrac * params.batteryPenaltyS;
 
-    for (let j = 0; j < numTasks; j++) {
-      const eta = etaMinMatrix[i][j];
-      if (!isEligible(i, j) || !Number.isFinite(eta) || robotBatteries[i] < params.minBatteryDispatch) {
-        row.push(params.disqualifyCost);
+    for (let j = 0; j < nt; j++) {
+      const etaS = etaSMatrix[i]?.[j] ?? Infinity;
+      const elig = eligibilityMatrix[i]?.[j] ?? false;
+      if (!elig || !Number.isFinite(etaS) || r.battery < params.minBatteryDispatch) {
+        row[j] = Infinity;
         continue;
       }
-      const normScore = taskScores[j] / maxScore;
-      const cost = (1 + params.wP * normScore) * eta + battPenalty + reassignPenalty;
-      row.push(Math.round(cost * 1000) / 1000);
+      const isSwitchingTask = Boolean(r.currentTaskId && r.currentTaskId !== tasks[j].taskId);
+      const reassignPenaltyS = isSwitchingTask ? params.reassignPenaltyS : 0;
+      const cost = etaS + battPenaltyS + reassignPenaltyS - M * (1 + normScores[j]);
+      row[j] = Math.round(cost * 1000) / 1000;
     }
-    mat.push(row);
+
+    // Standby column for robot i
+    row[nt + i] = 0;
+    costMatrix.push(row);
   }
-  return mat;
+
+  const { pairs } = hungarianAssign(costMatrix);
+  const assignments: [number, number][] = [];
+  const assignedRobots = new Set<number>();
+
+  for (const [ri, ci] of pairs) {
+    if (ci < nt && Number.isFinite(costMatrix[ri][ci])) {
+      assignments.push([ri, ci]);
+      assignedRobots.add(ri);
+    }
+  }
+
+  const standbyRobotIndices: number[] = [];
+  for (let i = 0; i < nr; i++) {
+    if (!assignedRobots.has(i)) standbyRobotIndices.push(i);
+  }
+
+  return {
+    assignments,
+    standbyRobotIndices,
+    costMatrix,
+    normScores,
+  };
 }

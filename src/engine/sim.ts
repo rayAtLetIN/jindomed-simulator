@@ -1,7 +1,7 @@
 import { EventBus } from './bus';
 import { SimClock } from './clock';
 import { CrowdManager } from './crowd/crowdManager';
-import { buildAssignmentCostMatrix, hungarianAssign } from './dispatch/hungarian';
+import { assignLayer } from './dispatch/hungarian';
 import { ElevatorManager } from './elevator/elevatorManager';
 import { buildRouteWithAlternatives, findPath, getEdgeLengthMm } from './graph/pathfinder';
 import { computeKpis, SafetyEpisodeTracker } from './kpi/kpiTracker';
@@ -63,6 +63,8 @@ export class SimulationEngine implements Simulation {
   private routeSeq = 0;
   private arrivalTracker = new SafetyEpisodeTracker();
   private collisionCount = 0;
+  private p0PreemptionCount = 0;
+  private p0AlertedTasks = new Set<string>();
   private lastDispatchT = -999;
   private lastStateBroadcastT = -999;
   private blockedEdges = new Set<string>();
@@ -113,6 +115,8 @@ export class SimulationEngine implements Simulation {
     this.alertSeq = 0;
     this.routeSeq = 0;
     this.collisionCount = 0;
+    this.p0PreemptionCount = 0;
+    this.p0AlertedTasks.clear();
     this.arrivalTracker.clear();
     this.lastDispatchT = -999;
     this.lastStateBroadcastT = -999;
@@ -226,10 +230,26 @@ export class SimulationEngine implements Simulation {
     const res = this.tasks.submit(input, this.clock.simTimeS);
     if (!res.ok) return res;
     const task = this.tasks.getTask(res.taskId!)!;
+    // K1/K7: Record order-time physical ETA estimate
+    const orderEta = findPath(this.map, task.originNode, task.destNode, {
+      params: this.params,
+      algorithm: this.group === 'legacy' ? 'dijkstra' : 'astar',
+      loaded: true,
+      isolation: task.clinicalFlags.isolation,
+      crowdRhoByZone: this.group === 'legacy' ? undefined : this.crowd.getRhoByZone(),
+      elevatorWaitMinByIdAndFloor: this.switches.useElevatorForecast ? this.elevators.getAllPredictedWaits() : undefined,
+      ignoreCrowd: this.group === 'legacy',
+      ignoreTurns: true,
+      ignoreComfort: true,
+      blockedEdges: this.blockedEdges,
+    });
+    if (orderEta.found) {
+      task.etaAtOrderS = Math.round(orderEta.totalCost * 10) / 10;
+    }
 
-    // Trigger immediate P0 preemption if applicable (Spec 6.10)
+    // Trigger immediate P0 dispatch/preemption if applicable (R2, A4)
     if (task.priority === 'P0') {
-      this.handleEmergencyPreemption(task);
+      this.dispatchP0Tasks();
     } else if (this.clock.simTimeS - this.lastDispatchT >= 0.5) {
       this.runDispatchCycle();
     }
@@ -327,7 +347,11 @@ export class SimulationEngine implements Simulation {
         const r = t.robotId ? this.robots.get(t.robotId) : undefined;
         if (r && (t.status === 'IN_TRANSIT' || t.status === 'PAUSED')) {
           if (t.status === 'PAUSED') this.tasks.transition(t.taskId, 'IN_TRANSIT', nowS, 'Resumed after reroute');
-          this.planRobotLegToGoal(r, t.destNode, true, t);
+          const route = this.planRobotLegToGoal(r, t.destNode, true, t);
+          if (route) {
+            t.etaAtRerouteS = route.totalEtaS;
+            t.etaAtRerouteRefT = nowS;
+          }
         }
         return { ok: true };
       }
@@ -365,7 +389,7 @@ export class SimulationEngine implements Simulation {
           this.tasks.recomputeScores(nowS);
         }
         if (cmd.priority === 'P0' && ['QUEUED', 'ASSIGNED', 'TO_PICKUP'].includes(t.status)) {
-          this.handleEmergencyPreemption(t);
+          this.dispatchP0Tasks();
         }
         return { ok: true };
       }
@@ -590,8 +614,8 @@ export class SimulationEngine implements Simulation {
       const task = r.taskId ? this.tasks.getTask(r.taskId) : undefined;
       if (task) task.subStatus = 'moving';
 
-      // Re-reserve remaining route via Space-Time A* on destination floor (Spec 6.5)
-      if (this.mode === 'smart' && r.route && r.routeLegIndex < r.route.legs.length) {
+      // Re-reserve remaining route via Rolling-Window Prioritized ST-A* on destination floor
+      if (this.switches.useSpaceTimeReservation && r.route && r.routeLegIndex < r.route.legs.length) {
         this.applySpaceTimeForCurrentFloor(r, task);
       }
     }
@@ -749,132 +773,273 @@ export class SimulationEngine implements Simulation {
     });
   }
 
+  private isRobotReassignLocked(r: Robot): boolean {
+    if (r.state !== 'TO_PICKUP') return true;
+    if (r.floor === 'IN_ELEVATOR' || r.waitingReason === 'elevator') return true;
+    // A3: lock on final leg before pickup (<= 1 legs remaining)
+    if (r.route && r.route.legs.length - r.routeLegIndex <= 1) return true;
+    return false;
+  }
+
+  private getRemainingRouteEtaS(r: Robot): number {
+    if (!r.route || r.routeLegIndex >= r.route.legs.length) return 0;
+    const total = r.route.totalEtaS;
+    const done = r.routeLegIndex > 0 ? r.route.legs[r.routeLegIndex - 1].etaS : 0;
+    return Math.max(0, total - done);
+  }
+
   private runDispatchCycle(): void {
     const nowS = this.clock.simTimeS;
-    const queued = this.tasks.getQueuedOrdered(nowS);
+    this.dispatchP0Tasks();
+
+    const queued = this.tasks.getQueuedOrdered(nowS).filter((t) => t.priority !== 'P0');
     if (queued.length === 0) return;
 
-    // Available robots: IDLE, RETURNING, and un-docked TO_PICKUP (not inside elevator)
-    const candidates = Array.from(this.robots.values()).filter((r) => {
+    if (this.group === 'legacy') {
+      const candidates = Array.from(this.robots.values()).filter((r) => {
+        if (r.state === 'OFFLINE' || r.state === 'ESTOP') return false;
+        if (r.battery < this.params.minBatteryDispatch) return false;
+        if (r.floor === 'IN_ELEVATOR' || r.waitingReason === 'elevator') return false;
+        return r.state === 'IDLE' || r.state === 'RETURNING';
+      });
+      if (candidates.length > 0) this.runBaselineDispatch(queued, candidates);
+      return;
+    }
+
+    if (!this.switches.useLayeredAssignment) {
+      this.runPriorityGreedyDispatch(queued);
+      return;
+    }
+
+    // R2 / A1-A3: Strict-Priority Two-Layer Hungarian Assignment (Layer 1: P1, Layer 2: P2-P4)
+    const eligiblePool = Array.from(this.robots.values()).filter((r) => {
+      if (r.state === 'OFFLINE' || r.state === 'ESTOP') return false;
       if (r.battery < this.params.minBatteryDispatch) return false;
       if (r.floor === 'IN_ELEVATOR' || r.waitingReason === 'elevator') return false;
       if (r.state === 'IDLE' || r.state === 'RETURNING') return true;
-      if (this.mode === 'smart' && r.state === 'TO_PICKUP' && r.taskId) {
+      if (this.switches.allowReassign && !this.isRobotReassignLocked(r) && r.taskId) {
         const curT = this.tasks.getTask(r.taskId);
         if (curT && curT.priority !== 'P0') return true;
       }
       return false;
     });
+    if (eligiblePool.length === 0) return;
 
-    if (candidates.length === 0) return;
+    const p1Queued = queued.filter((t) => t.priority === 'P1');
+    const p24Queued = queued.filter((t) => t.priority !== 'P1');
 
-    if (this.mode === 'baseline') {
-      this.runBaselineDispatch(queued, candidates);
-      return;
+    // Include currently held reassignable P1 tasks in Layer 1 so staying assigned is competing in the matrix
+    const p1ActiveHeld: Task[] = [];
+    if (this.switches.allowReassign) {
+      for (const r of eligiblePool) {
+        if (r.state === 'TO_PICKUP' && r.taskId) {
+          const curT = this.tasks.getTask(r.taskId);
+          if (curT && curT.priority === 'P1' && !p1ActiveHeld.some((x) => x.taskId === curT.taskId)) {
+            p1ActiveHeld.push(curT);
+          }
+        }
+      }
     }
 
-    // Smart Mode: Hungarian Assignment over top M queued tasks (Spec 6.1, 6.3)
-    const idleCount = candidates.filter((r) => r.state === 'IDLE' || r.state === 'RETURNING').length;
-    const batchSize = Math.min(queued.length, Math.max(idleCount, candidates.length));
-    const batchTasks = queued.slice(0, batchSize);
-    const crowdRho = this.crowd.getRhoByZone();
-    const elevWaits = this.elevators.getAllPredictedWaits();
+    const layer1Tasks = [...p1Queued, ...p1ActiveHeld];
+    const usedRobots = this.runSingleLayerHungarian(eligiblePool, layer1Tasks, nowS, true);
 
-    const etaMinMatrix: number[][] = [];
+    // Layer 2: remaining robots vs ALL P2-P4 tasks (plus held P2-P4 tasks if reassign allowed)
+    const remPool = eligiblePool.filter((r) => !usedRobots.has(r.id));
+    if (remPool.length === 0 || (p24Queued.length === 0)) return;
+
+    const p24Held: Task[] = [];
+    if (this.switches.allowReassign) {
+      for (const r of remPool) {
+        if (r.state === 'TO_PICKUP' && r.taskId) {
+          const curT = this.tasks.getTask(r.taskId);
+          if (curT && curT.priority !== 'P0' && curT.priority !== 'P1' && !p24Held.some((x) => x.taskId === curT.taskId)) {
+            p24Held.push(curT);
+          }
+        }
+      }
+    }
+    this.runSingleLayerHungarian(remPool, [...p24Queued, ...p24Held], nowS, false);
+  }
+
+  private runSingleLayerHungarian(
+    pool: Robot[],
+    tasks: Task[],
+    nowS: number,
+    isP1Layer: boolean
+  ): Set<string> {
+    const usedRobotIds = new Set<string>();
+    if (pool.length === 0 || tasks.length === 0) return usedRobotIds;
+
+    const crowdRho = this.crowd.getRhoByZone();
+    const elevWaits = this.switches.useElevatorForecast ? this.elevators.getAllPredictedWaits() : undefined;
+    const etaSMatrix: number[][] = [];
     const eligibilityMatrix: boolean[][] = [];
 
-    for (const r of candidates) {
+    for (const r of pool) {
       const rowEta: number[] = [];
       const rowElig: boolean[] = [];
-      for (const t of batchTasks) {
+      const startN = r.edgeId && r.toNode ? r.toNode : r.nodeId;
+      for (const t of tasks) {
         const isoOk = !t.clinicalFlags.isolation || r.isolationCapable;
-        if (!isoOk) {
+        if (!isoOk || r.battery < this.params.minBatteryDispatch) {
           rowEta.push(Infinity);
           rowElig.push(false);
           continue;
         }
-        const pathRes = findPath(this.map, r.nodeId, t.originNode, {
+        const pathRes = findPath(this.map, startN, t.originNode, {
           params: this.params,
           algorithm: 'astar',
           loaded: false,
           isolation: t.clinicalFlags.isolation,
           crowdRhoByZone: crowdRho,
           elevatorWaitMinByIdAndFloor: elevWaits,
+          ignoreTurns: !this.switches.useComfortCost,
+          ignoreComfort: !this.switches.useComfortCost,
           blockedEdges: this.blockedEdges,
         });
-        rowEta.push(pathRes.found ? pathRes.totalCost / 60 : Infinity);
+        const physicalS = pathRes.found ? pathRes.totalCost : Infinity;
+        rowEta.push(physicalS);
         rowElig.push(pathRes.found);
       }
-      etaMinMatrix.push(rowEta);
+      etaSMatrix.push(rowEta);
       eligibilityMatrix.push(rowElig);
     }
 
-    const taskScores = batchTasks.map((t) => t.dynamicScore ?? this.params.baseScores[t.priority]);
-    const robotBatteries = candidates.map((r) => r.battery);
-    const reassignFlags = candidates.map((r) => r.state === 'TO_PICKUP');
-    const costMatrix = buildAssignmentCostMatrix(
-      etaMinMatrix,
-      taskScores,
-      robotBatteries,
-      reassignFlags,
+    const res = assignLayer(
+      pool.map((r) => ({ id: r.id, battery: r.battery, currentTaskId: r.taskId })),
+      tasks.map((t) => ({ taskId: t.taskId, dynamicScore: t.dynamicScore ?? this.params.baseScores[t.priority] })),
+      etaSMatrix,
       eligibilityMatrix,
       this.params
     );
 
-    const { pairs } = hungarianAssign(costMatrix);
+    const decisionCostTable: Decision['costTable'] = {
+      robots: pool.map((r) => r.id),
+      tasks: tasks.map((t) => t.taskId),
+      matrix: res.costMatrix.map((row) => row.slice(0, tasks.length)),
+      etaMatrixMin: etaSMatrix.map((row) => row.map((v) => (Number.isFinite(v) ? Math.round((v / 60) * 100) / 100 : 999))),
+      chosenPairs: res.assignments,
+    };
 
-    // Process assigned pairs in task priority order (for ST-A* reservation ordering)
-    const assignedPairs = pairs
-      .filter(([ri, ti]) => costMatrix[ri][ti] < this.params.disqualifyCost * 0.5)
-      .sort((a, b) => (batchTasks[b[1]].dynamicScore ?? 0) - (batchTasks[a[1]].dynamicScore ?? 0));
+    // Execute matches in score descending order so higher-score tasks reserve paths first
+    const sortedMatches = [...res.assignments].sort(
+      (a, b) => (tasks[b[1]].dynamicScore ?? 0) - (tasks[a[1]].dynamicScore ?? 0)
+    );
 
-    for (const [ri, ti] of assignedPairs) {
-      const r = candidates[ri];
-      const t = batchTasks[ti];
-      // Skip if r is already heading to t
-      if (r.taskId === t.taskId && r.state === 'TO_PICKUP') continue;
+    for (const [ri, ti] of sortedMatches) {
+      const r = pool[ri];
+      const t = tasks[ti];
+      const newEtaS = etaSMatrix[ri][ti];
 
-      const reasons: string[] = [];
-      const reasonEntries: I18nEntry[] = [];
-      const etaMin = Math.round(etaMinMatrix[ri][ti] * 10) / 10;
-      reasons.push(`${r.id} optimal via Hungarian C_ij (${etaMin} min to ${t.originLabel})`);
-      reasonEntries.push({
-        key: 'decision.hungarianOptimal',
-        params: { robot: r.id, etaMin, origin: t.originLabel },
-      });
+      // Already heading to this exact task -> stay assigned
+      if (r.taskId === t.taskId && r.state === 'TO_PICKUP') {
+        usedRobotIds.add(r.id);
+        continue;
+      }
+
+      // Check A3 reassign gain hysteresis if robot was already on a task
       if (r.state === 'TO_PICKUP' && r.taskId) {
         const oldT = this.tasks.getTask(r.taskId);
         if (oldT) {
-          reasons.push(`Reassigned ${r.id} from lower-score ${oldT.taskId} back to queue`);
-          reasonEntries.push({
-            key: 'decision.reassigned',
-            params: { robot: r.id, oldTaskId: oldT.taskId },
+          const sameTier = (isP1Layer && oldT.priority === 'P1') || (!isP1Layer && oldT.priority !== 'P1');
+          const oldRemEtaS = this.getRemainingRouteEtaS(r);
+          const gainS = oldRemEtaS - newEtaS;
+          if (sameTier && gainS <= this.params.reassignMinGainS) {
+            usedRobotIds.add(r.id);
+            continue;
+          }
+          // Confirmed reassign: return oldT to QUEUED, bump routeGen, track stats
+          oldT.reassignCount++;
+          oldT.reassignedEvents.push({
+            t: nowS,
+            reason: 'reassign',
+            fromRobot: r.id,
+            savedS: Math.round(gainS),
           });
-          this.tasks.transition(oldT.taskId, 'QUEUED', nowS, `Reassigned ${r.id} to higher-score ${t.taskId}`);
+          r.routeGen = (r.routeGen ?? 0) + 1;
+          this.reservations.clearRobot(r.id);
+          this.tasks.transition(oldT.taskId, 'QUEUED', nowS, `Reassigned ${r.id} to ${t.taskId} (gain ${Math.round(gainS)}s)`);
           oldT.robotId = undefined;
           oldT.routeId = undefined;
         }
       }
 
-      const decisionCostTable: Decision['costTable'] = {
-        robots: candidates.map((c) => c.id),
-        tasks: batchTasks.map((bt) => bt.taskId),
-        matrix: costMatrix,
-        etaMatrixMin: etaMinMatrix.map((row) => row.map((v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : 999))),
-        chosenPairs: assignedPairs,
-      };
-
+      const etaMin = Math.round((newEtaS / 60) * 10) / 10;
+      const reasons = [`${r.id} assigned via Hungarian C_ij (${etaMin} min to ${t.originLabel})`];
+      const reasonEntries: I18nEntry[] = [
+        { key: 'decision.hungarianOptimal', params: { robot: r.id, etaMin, origin: t.originLabel } },
+      ];
       this.assignTaskToRobot(t, r, reasons, false, decisionCostTable, reasonEntries);
+      usedRobotIds.add(r.id);
+    }
+
+    return usedRobotIds;
+  }
+
+  private runPriorityGreedyDispatch(queued: Task[]): void {
+    const priorityRank: Record<Priority, number> = { P0: 0, P1: 1, P2: 2, P3: 3, P4: 4 };
+    const ordered = [...queued].sort((a, b) => {
+      const rp = priorityRank[a.priority] - priorityRank[b.priority];
+      if (rp !== 0) return rp;
+      const sa = a.dynamicScore ?? 0;
+      const sb = b.dynamicScore ?? 0;
+      if (Math.abs(sb - sa) > 1e-6) return sb - sa;
+      return a.seq - b.seq;
+    });
+    const avail = Array.from(this.robots.values()).filter(
+      (r) =>
+        r.state !== 'OFFLINE' &&
+        r.state !== 'ESTOP' &&
+        r.battery >= this.params.minBatteryDispatch &&
+        r.floor !== 'IN_ELEVATOR' &&
+        r.waitingReason !== 'elevator' &&
+        (r.state === 'IDLE' || r.state === 'RETURNING')
+    );
+    const availSet = new Set(avail);
+    const crowdRho = this.crowd.getRhoByZone();
+    const elevWaits = this.switches.useElevatorForecast ? this.elevators.getAllPredictedWaits() : undefined;
+
+    for (const t of ordered) {
+      if (availSet.size === 0) break;
+      let bestR: Robot | undefined;
+      let bestCost = Infinity;
+      for (const r of availSet) {
+        if (t.clinicalFlags.isolation && !r.isolationCapable) continue;
+        const p = findPath(this.map, r.nodeId, t.originNode, {
+          params: this.params,
+          algorithm: 'astar',
+          loaded: false,
+          isolation: t.clinicalFlags.isolation,
+          crowdRhoByZone: crowdRho,
+          elevatorWaitMinByIdAndFloor: elevWaits,
+          ignoreTurns: !this.switches.useComfortCost,
+          ignoreComfort: !this.switches.useComfortCost,
+          blockedEdges: this.blockedEdges,
+        });
+        if (p.found && p.totalCost < bestCost) {
+          bestCost = p.totalCost;
+          bestR = r;
+        }
+      }
+      if (bestR) {
+        availSet.delete(bestR);
+        const sec = Math.round(bestCost);
+        this.assignTaskToRobot(
+          t,
+          bestR,
+          [`${bestR.id} greedy nearest (${sec}s)`],
+          false,
+          undefined,
+          [{ key: 'decision.baselineGreedy', params: { robot: bestR.id, sec } }]
+        );
+      }
     }
   }
 
   private runBaselineDispatch(queued: Task[], candidates: Robot[]): void {
-    // Baseline: FIFO (P0 still prioritized), greedy nearest idle robot, Dijkstra distance only
-    const ordered = [...queued].sort((a, b) => {
-      if (a.priority === 'P0' && b.priority !== 'P0') return -1;
-      if (b.priority === 'P0' && a.priority !== 'P0') return 1;
-      return a.seq - b.seq;
-    });
+    // Baseline (legacy): FIFO, greedy nearest idle robot, Dijkstra distance only
+    const ordered = [...queued].sort((a, b) => a.seq - b.seq);
     const avail = new Set(candidates.filter((r) => r.state === 'IDLE' || r.state === 'RETURNING'));
 
     for (const t of ordered) {
@@ -912,76 +1077,115 @@ export class SimulationEngine implements Simulation {
     }
   }
 
-  private handleEmergencyPreemption(p0Task: Task): void {
+  private dispatchP0Tasks(): void {
     const nowS = this.clock.simTimeS;
-    // Candidate robots: IDLE, RETURNING, or TO_PICKUP (not yet docked and not in elevator)
-    const candidates = Array.from(this.robots.values()).filter(
-      (r) =>
-        r.battery >= 15 &&
-        r.floor !== 'IN_ELEVATOR' &&
-        (!p0Task.clinicalFlags.isolation || r.isolationCapable) &&
-        (r.state === 'IDLE' || r.state === 'RETURNING' || r.state === 'TO_PICKUP')
-    );
-    if (candidates.length === 0) return;
+    const p0Queued = this.tasks
+      .getAllTasks()
+      .filter((t) => t.status === 'QUEUED' && t.priority === 'P0')
+      .sort((a, b) => {
+        const ta = a.upgradedToP0At ?? a.createdAt;
+        const tb = b.upgradedToP0At ?? b.createdAt;
+        if (Math.abs(ta - tb) > 1e-6) return ta - tb;
+        return a.seq - b.seq;
+      });
+    if (p0Queued.length === 0) return;
 
     const crowdRho = this.crowd.getRhoByZone();
-    const elevWaits = this.elevators.getAllPredictedWaits();
-    let bestR: Robot | undefined;
-    let bestEta = Infinity;
+    const elevWaits = this.switches.useElevatorForecast ? this.elevators.getAllPredictedWaits() : undefined;
 
-    for (const r of candidates) {
-      const p = findPath(this.map, r.nodeId, p0Task.originNode, {
-        params: this.params,
-        algorithm: this.mode === 'smart' ? 'astar' : 'dijkstra',
-        loaded: false,
-        isolation: p0Task.clinicalFlags.isolation,
-        crowdRhoByZone: crowdRho,
-        elevatorWaitMinByIdAndFloor: elevWaits,
-        blockedEdges: this.blockedEdges,
+    for (const p0Task of p0Queued) {
+      const candidates = Array.from(this.robots.values()).filter((r) => {
+        if (r.state === 'OFFLINE' || r.state === 'ESTOP') return false;
+        if (r.battery < 15 || r.floor === 'IN_ELEVATOR') return false;
+        if (p0Task.clinicalFlags.isolation && !r.isolationCapable) return false;
+        if (r.state === 'IDLE' || r.state === 'RETURNING') return true;
+        if (this.switches.useP0Preemption && r.state === 'TO_PICKUP' && r.taskId) {
+          const curT = this.tasks.getTask(r.taskId);
+          return Boolean(curT && curT.priority !== 'P0');
+        }
+        return false;
       });
-      if (p.found && p.totalCost < bestEta) {
-        bestEta = p.totalCost;
-        bestR = r;
-      }
-    }
-    if (!bestR) return;
 
-    const p0Sec = Math.round(bestEta);
-    const reasons: string[] = [
-      `P0 Emergency Preemption: ${bestR.id} dispatched immediately (${p0Sec}s ETA)`,
-    ];
-    const reasonEntries: I18nEntry[] = [
-      { key: 'decision.p0Preempt', params: { robot: bestR.id, sec: p0Sec } },
-    ];
+      let bestR: Robot | undefined;
+      let bestEta = Infinity;
+      const useAstar = this.group !== 'legacy';
 
-    if (bestR.taskId) {
-      const oldTask = this.tasks.getTask(bestR.taskId);
-      if (oldTask && oldTask.status === 'TO_PICKUP') {
-        this.tasks.transition(oldTask.taskId, 'QUEUED', nowS, `Preempted by P0 ${p0Task.taskId}`);
-        oldTask.robotId = undefined;
-        oldTask.routeId = undefined;
-        reasons.push(`Returned ${oldTask.taskId} (${oldTask.priority}) to queue preserving score`);
-        reasonEntries.push({
-          key: 'decision.p0Returned',
-          params: { taskId: oldTask.taskId, priority: oldTask.priority },
+      for (const r of candidates) {
+        const p = findPath(this.map, r.nodeId, p0Task.originNode, {
+          params: this.params,
+          algorithm: useAstar ? 'astar' : 'dijkstra',
+          loaded: false,
+          isolation: p0Task.clinicalFlags.isolation,
+          crowdRhoByZone: this.group === 'legacy' ? undefined : crowdRho,
+          elevatorWaitMinByIdAndFloor: elevWaits,
+          ignoreCrowd: this.group === 'legacy',
+          ignoreTurns: !this.switches.useComfortCost,
+          ignoreComfort: !this.switches.useComfortCost,
+          blockedEdges: this.blockedEdges,
         });
+        if (p.found && p.totalCost < bestEta) {
+          bestEta = p.totalCost;
+          bestR = r;
+        }
       }
-    }
 
-    // Clear P0 robot's old reservations & reserve P0 first in ST-A*
-    this.reservations.clearRobot(bestR.id);
-    this.assignTaskToRobot(p0Task, bestR, reasons, true, undefined, reasonEntries);
+      if (!bestR) {
+        // R2 / A4 / U5: P0 keeps waiting, raises immediate alert, retries next cycle
+        this.bus.emit('dispatch/p0_no_robot_alert', { t: nowS, taskId: p0Task.taskId });
+        if (!this.p0AlertedTasks.has(p0Task.taskId)) {
+          this.p0AlertedTasks.add(p0Task.taskId);
+          this.emitAlert({
+            t: nowS,
+            level: 'critical',
+            code: 'QUEUE_TIMEOUT',
+            taskId: p0Task.taskId,
+            text: `P0 urgent task ${p0Task.taskId} has no eligible robot; retrying every cycle`,
+          });
+        }
+        continue;
+      }
 
-    // Revoke un-entered conflicting reservations from lower-priority robots (Spec 6.10)
-    if (this.mode === 'smart') {
-      const p0Floor = bestR.floor;
-      for (const other of this.robots.values()) {
-        if (other.id === bestR.id || !other.route || !other.taskId) continue;
-        const ot = this.tasks.getTask(other.taskId);
-        if (!ot || ot.priority === 'P0') continue;
-        if (other.floor === p0Floor && !other.edgeId) {
-          this.reservations.clearRobot(other.id);
-          this.applySpaceTimeForCurrentFloor(other, ot);
+      this.p0AlertedTasks.delete(p0Task.taskId);
+      const p0Sec = Math.round(bestEta);
+      const reasons: string[] = [
+        `P0 Emergency Dispatch: ${bestR.id} (${p0Sec}s ETA)`,
+      ];
+      const reasonEntries: I18nEntry[] = [
+        { key: 'decision.p0Preempt', params: { robot: bestR.id, sec: p0Sec } },
+      ];
+
+      if (bestR.taskId) {
+        const oldTask = this.tasks.getTask(bestR.taskId);
+        if (oldTask && oldTask.status === 'TO_PICKUP') {
+          this.p0PreemptionCount++;
+          oldTask.reassignCount++;
+          oldTask.reassignedEvents.push({ t: nowS, reason: 'p0_preempt', fromRobot: bestR.id });
+          bestR.routeGen = (bestR.routeGen ?? 0) + 1;
+          this.tasks.transition(oldTask.taskId, 'QUEUED', nowS, `Preempted by P0 ${p0Task.taskId}`);
+          oldTask.robotId = undefined;
+          oldTask.routeId = undefined;
+          reasons.push(`Returned ${oldTask.taskId} (${oldTask.priority}) to queue preserving score`);
+          reasonEntries.push({
+            key: 'decision.p0Returned',
+            params: { taskId: oldTask.taskId, priority: oldTask.priority },
+          });
+        }
+      }
+
+      this.reservations.clearRobot(bestR.id);
+      this.assignTaskToRobot(p0Task, bestR, reasons, true, undefined, reasonEntries);
+
+      // Revoke/replan conflicting lower-priority reservations on same floor if ST-A* active
+      if (this.switches.useSpaceTimeReservation) {
+        const p0Floor = bestR.floor;
+        for (const other of this.robots.values()) {
+          if (other.id === bestR.id || !other.route || !other.taskId) continue;
+          const ot = this.tasks.getTask(other.taskId);
+          if (!ot || ot.priority === 'P0') continue;
+          if (other.floor === p0Floor && !other.edgeId) {
+            this.reservations.clearRobot(other.id);
+            this.applySpaceTimeForCurrentFloor(other, ot);
+          }
         }
       }
     }
@@ -1013,6 +1217,22 @@ export class SimulationEngine implements Simulation {
       if (route.explainKey) {
         reasonEntries.push({ key: route.explainKey, params: route.explainParams });
       }
+      if (task.etaAtDispatchS === undefined) {
+        const dockDur = this.params.dockingStepDurationsS.reduce((a, b) => a + b, 0);
+        const transitEst = findPath(this.map, task.originNode, task.destNode, {
+          params: this.params,
+          algorithm: this.group === 'legacy' ? 'dijkstra' : 'astar',
+          loaded: true,
+          isolation: task.clinicalFlags.isolation,
+          crowdRhoByZone: this.group === 'legacy' ? undefined : this.crowd.getRhoByZone(),
+          elevatorWaitMinByIdAndFloor: this.switches.useElevatorForecast ? this.elevators.getAllPredictedWaits() : undefined,
+          ignoreCrowd: this.group === 'legacy',
+          ignoreTurns: !this.switches.useComfortCost,
+          ignoreComfort: !this.switches.useComfortCost,
+          blockedEdges: this.blockedEdges,
+        });
+        task.etaAtDispatchS = Math.round((route.totalEtaS + dockDur + (transitEst.found ? transitEst.totalCost : 0)) * 10) / 10;
+      }
     }
 
     const decision: Decision = {
@@ -1037,7 +1257,7 @@ export class SimulationEngine implements Simulation {
     }
     const startNodeId = robot.edgeId && robot.toNode ? robot.toNode : robot.nodeId;
     const routeId = `R-${String(++this.routeSeq).padStart(4, '0')}`;
-    const isBaseline = this.mode === 'baseline';
+    const isLegacy = this.group === 'legacy';
     const isolation = task?.clinicalFlags.isolation ?? false;
 
     const { primary, route } = buildRouteWithAlternatives(
@@ -1049,14 +1269,14 @@ export class SimulationEngine implements Simulation {
       goalNodeId,
       {
         params: this.params,
-        algorithm: isBaseline ? 'dijkstra' : 'astar',
+        algorithm: isLegacy ? 'dijkstra' : 'astar',
         loaded,
         isolation,
         crowdRhoByZone: this.crowd.getRhoByZone(),
-        elevatorWaitMinByIdAndFloor: isBaseline ? undefined : this.elevators.getAllPredictedWaits(),
-        ignoreCrowd: isBaseline,
-        ignoreTurns: isBaseline,
-        ignoreComfort: isBaseline,
+        elevatorWaitMinByIdAndFloor: this.switches.useElevatorForecast ? this.elevators.getAllPredictedWaits() : undefined,
+        ignoreCrowd: isLegacy,
+        ignoreTurns: isLegacy || !this.switches.useComfortCost,
+        ignoreComfort: isLegacy || !this.switches.useComfortCost,
         blockedEdges: this.blockedEdges,
       }
     );
@@ -1081,7 +1301,7 @@ export class SimulationEngine implements Simulation {
       if (loaded) task.predictedEtaS = route.totalEtaS;
     }
 
-    if (!isBaseline) {
+    if (this.switches.useSpaceTimeReservation) {
       this.applySpaceTimeForCurrentFloor(robot, task);
     }
 
@@ -1714,6 +1934,7 @@ export class SimulationEngine implements Simulation {
         trackCapMin: this.params.trackCapMin,
         collisionEpisodes: ep.collisions,
         nearMissEpisodes: ep.nearMisses,
+        p0PreemptionCount: this.p0PreemptionCount,
       }
     );
 
