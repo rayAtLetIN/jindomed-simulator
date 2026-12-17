@@ -4,7 +4,7 @@ import { SimClock } from './clock';
 import { CrowdManager } from './crowd/crowdManager';
 import { assignLayer } from './dispatch/hungarian';
 import { ElevatorManager } from './elevator/elevatorManager';
-import { buildRouteWithAlternatives, findPath, getEdgeLengthMm } from './graph/pathfinder';
+import { buildRouteWithAlternatives, classifyTurnAction, findPath, getEdgeLengthMm } from './graph/pathfinder';
 import { computeKpis, SafetyEpisodeTracker } from './kpi/kpiTracker';
 import { cloneParams, DEFAULT_PARAMS, getDefaultSwitches } from './params';
 import { RobotCommandHandler } from './protocol/commandHandler';
@@ -648,20 +648,25 @@ export class SimulationEngine implements Simulation {
       this.reservations.clearBefore(Math.floor(nowS) - 2);
       this.tasks.checkTimeouts(nowS, (a) => this.emitAlert(a));
       this.runDispatchCycle();
-      // Retry held robots in TO_PICKUP / TRANSIT waiting for clear start / window
+      // Retry held robots & returning/off-standby idle robots at 1 Hz (matching dispatchIntervalS)
       for (const r of this.robots.values()) {
-        if (
-          (r.state === 'TO_PICKUP' || r.state === 'TRANSIT') &&
-          !r.edgeId &&
-          r.floor !== 'IN_ELEVATOR' &&
-          r.waitingReason !== 'elevator' &&
-          (!r.route || r.routeLegIndex >= r.route.legs.length) &&
-          r.taskId
-        ) {
+        if (r.edgeId || r.floor === 'IN_ELEVATOR' || r.waitingReason === 'elevator') continue;
+        if (r.route && r.routeLegIndex < r.route.legs.length) continue;
+        if ((r.state === 'TO_PICKUP' || r.state === 'TRANSIT') && r.taskId) {
           const tk = this.tasks.getTask(r.taskId);
           if (tk) {
             const tgt = r.state === 'TRANSIT' ? tk.destNode : tk.originNode;
             this.planRobotLegToGoal(r, tgt, r.state === 'TRANSIT', tk);
+          }
+        } else if (r.state === 'RETURNING') {
+          const curN = this.nodeMap.get(r.nodeId);
+          if (!this.pendingDisinfect.has(r.id) && curN?.type !== 'standby' && curN?.type !== 'charge') {
+            this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
+          }
+        } else if (r.state === 'IDLE') {
+          const curN = this.nodeMap.get(r.nodeId);
+          if (curN && curN.type !== 'standby' && curN.type !== 'charge') {
+            this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
           }
         }
       }
@@ -1318,7 +1323,13 @@ export class SimulationEngine implements Simulation {
     this.bus.emit('dispatch/decision', decision);
   }
 
-  private planRobotLegToGoal(robot: Robot, goalNodeId: string, loaded: boolean, task?: Task): Route | undefined {
+  private planRobotLegToGoal(
+    robot: Robot,
+    goalNodeId: string,
+    loaded: boolean,
+    task?: Task,
+    extraBlockedEdges?: Set<string>
+  ): Route | undefined {
     if (!robot.edgeId && robot.floor !== 'IN_ELEVATOR') {
       this.traffic.releaseAll(robot.id);
       this.traffic.claimInitialNode(robot.id, robot.nodeId);
@@ -1333,6 +1344,10 @@ export class SimulationEngine implements Simulation {
         if (this.elevators.isFaulty(el.id)) excludedElevators.add(el.id);
       }
     }
+    const effectiveBlocked =
+      extraBlockedEdges && extraBlockedEdges.size > 0
+        ? new Set([...this.blockedEdges, ...extraBlockedEdges])
+        : this.blockedEdges;
 
     const { primary, route } = buildRouteWithAlternatives(
       this.map,
@@ -1354,7 +1369,7 @@ export class SimulationEngine implements Simulation {
         useComfortCost: isLegacy ? false : this.switches.useComfortCost,
         startTimeS: this.clock.simTimeS,
         excludedElevatorIds: excludedElevators.size > 0 ? excludedElevators : undefined,
-        blockedEdges: this.blockedEdges,
+        blockedEdges: effectiveBlocked,
       }
     );
 
@@ -1379,14 +1394,61 @@ export class SimulationEngine implements Simulation {
     }
 
     if (this.switches.useSpaceTimeReservation) {
-      this.applySpaceTimeForCurrentFloor(robot, task);
+      this.applySpaceTimeForCurrentFloor(robot, task, true, extraBlockedEdges);
     }
 
     this.bus.emit(`robot/${robot.id}/route`, route);
     return route;
   }
 
-  private applySpaceTimeForCurrentFloor(robot: Robot, task?: Task): void {
+  private searchSpaceTimeWithFallback(
+    floorStart: string,
+    floorGoal: string,
+    nowSlot: number,
+    loaded: boolean,
+    robotId: string,
+    effectiveBlocked: Set<string>
+  ) {
+    let stRes = spaceTimeAStarWithMeta(this.map, floorStart, floorGoal, this.reservations, {
+      t0: nowSlot,
+      horizonS: this.params.stHorizonS,
+      holdSlots: this.params.goalHoldSlots,
+      minHeadwayS: this.params.minHeadwayS,
+      loaded,
+      params: this.params,
+      crowdRhoByZone: this.crowd.getRhoByZone(),
+      blockedEdges: effectiveBlocked,
+      ignoreRobot: robotId,
+      allowPartialToApprovedWaitZone: true,
+    });
+
+    // Fallback extension for sparse approved waiting zones on congested long hospital spines
+    if (!stRes.path && stRes.reason === 'no_safe_partial_stop') {
+      const extHorizon = Math.max(this.params.stHorizonS, 600);
+      if (extHorizon > this.params.stHorizonS) {
+        stRes = spaceTimeAStarWithMeta(this.map, floorStart, floorGoal, this.reservations, {
+          t0: nowSlot,
+          horizonS: extHorizon,
+          holdSlots: this.params.goalHoldSlots,
+          minHeadwayS: this.params.minHeadwayS,
+          loaded,
+          params: this.params,
+          crowdRhoByZone: this.crowd.getRhoByZone(),
+          blockedEdges: effectiveBlocked,
+          ignoreRobot: robotId,
+          allowPartialToApprovedWaitZone: true,
+        });
+      }
+    }
+    return stRes;
+  }
+
+  private applySpaceTimeForCurrentFloor(
+    robot: Robot,
+    task?: Task,
+    allowFloorReplan = true,
+    extraBlockedEdges?: Set<string>
+  ): void {
     if (!robot.route) return;
     const legs = robot.route.legs;
     const idx = robot.edgeId ? robot.routeLegIndex + 1 : robot.routeLegIndex;
@@ -1403,51 +1465,72 @@ export class SimulationEngine implements Simulation {
     const floorGoal = legs[endIdx - 1].to;
     const loaded = robot.state === 'TRANSIT';
     const nowSlot = Math.floor(this.clock.simTimeS);
+    const effectiveBlocked =
+      extraBlockedEdges && extraBlockedEdges.size > 0
+        ? new Set([...this.blockedEdges, ...extraBlockedEdges])
+        : this.blockedEdges;
 
     this.reservations.clearRobot(robot.id);
 
     // T2 / R4: Register all other robots' current stationary/active node positions before searching
-    const stationaryPositions = Array.from(this.robots.values())
-      .filter((o) => o.id !== robot.id && o.state !== 'OFFLINE' && o.floor !== 'IN_ELEVATOR')
-      .map((o) => ({
-        robotId: o.id,
-        nodeId: o.nodeId,
-        priority: (o.taskId ? this.tasks.getTask(o.taskId)?.priority : undefined) ?? ('P3' as Priority),
-      }));
+    const activeOthers = Array.from(this.robots.values()).filter(
+      (o) => o.id !== robot.id && o.state !== 'OFFLINE' && o.floor !== 'IN_ELEVATOR'
+    );
+    const stationaryPositions = activeOthers.map((o) => ({
+      robotId: o.id,
+      nodeId: o.nodeId,
+      priority: (o.taskId ? this.tasks.getTask(o.taskId)?.priority : undefined) ?? ('P3' as Priority),
+    }));
     this.reservations.registerStationaryPositions(stationaryPositions, nowSlot, 2);
 
-    let stRes = spaceTimeAStarWithMeta(this.map, floorStart, floorGoal, this.reservations, {
-      t0: nowSlot,
-      horizonS: this.params.stHorizonS,
-      holdSlots: this.params.goalHoldSlots,
-      minHeadwayS: this.params.minHeadwayS,
-      loaded,
-      params: this.params,
-      crowdRhoByZone: this.crowd.getRhoByZone(),
-      blockedEdges: this.blockedEdges,
-      ignoreRobot: robot.id,
-      allowPartialToApprovedWaitZone: true,
-    });
+    // Reserve parked standby/charge nodes across horizon so moving robots do not plan T3 partial stops onto occupied bays
+    const parkedBayPositions = activeOthers
+      .filter((o) => {
+        if (o.edgeId || (o.route && o.routeLegIndex < o.route.legs.length)) return false;
+        if (o.state !== 'IDLE' && o.state !== 'CHARGING' && o.state !== 'DISINFECTING' && o.state !== 'ESTOP') return false;
+        const n = this.nodeMap.get(o.nodeId);
+        return Boolean(n && (n.type === 'standby' || n.type === 'charge') && o.nodeId !== floorGoal);
+      })
+      .map((o) => ({ robotId: o.id, nodeId: o.nodeId, priority: 'P3' as Priority }));
+    if (parkedBayPositions.length > 0) {
+      this.reservations.registerStationaryPositions(parkedBayPositions, nowSlot, this.params.stHorizonS);
+    }
 
-    // Fallback extension for sparse approved waiting zones on congested long hospital spines
-    if (!stRes.path && stRes.reason === 'no_safe_partial_stop') {
-      const extHorizon = Math.max(this.params.stHorizonS, 600);
-      if (extHorizon > this.params.stHorizonS) {
-        stRes = spaceTimeAStarWithMeta(this.map, floorStart, floorGoal, this.reservations, {
-          t0: nowSlot,
-          horizonS: extHorizon,
-          holdSlots: this.params.goalHoldSlots,
-          minHeadwayS: this.params.minHeadwayS,
-          loaded,
-          params: this.params,
-          crowdRhoByZone: this.crowd.getRhoByZone(),
-          blockedEdges: this.blockedEdges,
-          ignoreRobot: robot.id,
-          allowPartialToApprovedWaitZone: true,
-        });
+    let stRes = this.searchSpaceTimeWithFallback(floorStart, floorGoal, nowSlot, loaded, robot.id, effectiveBlocked);
+
+    // If trapped at floorStart by existing reservations of robots not physically at floorStart, replan same-floor reservations around this robot
+    let clearedOthers: Robot[] = [];
+    if (!stRes.path && allowFloorReplan && !robot.edgeId && (stRes.reason === 'no_safe_partial_stop' || stRes.reason === 'start_occupied')) {
+      clearedOthers = Array.from(this.robots.values()).filter((o) => {
+        if (o.id === robot.id || o.floor !== robot.floor || o.state === 'OFFLINE' || o.floor === 'IN_ELEVATOR') return false;
+        if (o.nodeId === floorStart || o.toNode === floorStart) return false;
+        if (!o.route) return false;
+        const oIdx = o.edgeId ? o.routeLegIndex + 1 : o.routeLegIndex;
+        return oIdx < o.route.legs.length;
+      });
+      if (clearedOthers.length > 0) {
+        for (const o of clearedOthers) {
+          this.reservations.clearRobot(o.id);
+        }
+        stRes = this.searchSpaceTimeWithFallback(floorStart, floorGoal, nowSlot, loaded, robot.id, effectiveBlocked);
       }
     }
+
     const stPath = stRes.path;
+
+    const replanClearedOthers = () => {
+      if (clearedOthers.length === 0) return;
+      const prioRank: Record<Priority, number> = { P0: 0, P1: 1, P2: 2, P3: 3, P4: 4 };
+      clearedOthers.sort((a, b) => {
+        const pa = a.taskId ? prioRank[this.tasks.getTask(a.taskId)?.priority ?? 'P4'] : 5;
+        const pb = b.taskId ? prioRank[this.tasks.getTask(b.taskId)?.priority ?? 'P4'] : 5;
+        return pa - pb;
+      });
+      for (const o of clearedOthers) {
+        const ot = o.taskId ? this.tasks.getTask(o.taskId) : undefined;
+        this.applySpaceTimeForCurrentFloor(o, ot, false);
+      }
+    };
 
     if (!stPath) {
       if (stRes.reason === 'no_safe_partial_stop') {
@@ -1467,6 +1550,7 @@ export class SimulationEngine implements Simulation {
           usedSpaceTime: true,
         };
       }
+      replanClearedOthers();
       return;
     }
 
@@ -1494,6 +1578,15 @@ export class SimulationEngine implements Simulation {
         });
       }
       if (newFloorLegs.length > 0) {
+        // Preserve turn classification on ST-A* legs for K6 loaded smoothness tracking
+        for (let k = 0; k < newFloorLegs.length - 1; k++) {
+          const nFrom = this.nodeMap.get(newFloorLegs[k].from);
+          const nMid = this.nodeMap.get(newFloorLegs[k].to);
+          const nNext = this.nodeMap.get(newFloorLegs[k + 1].to);
+          if (nFrom && nMid && nNext) {
+            newFloorLegs[k].actionAtEnd = classifyTurnAction(nFrom, nMid, nNext);
+          }
+        }
         if (stRes.isPartial) {
           newFloorLegs[newFloorLegs.length - 1].actionAtEnd = 'stop';
           robot.route.legs = [...legs.slice(0, idx), ...newFloorLegs];
@@ -1509,6 +1602,7 @@ export class SimulationEngine implements Simulation {
         robot.route.usedSpaceTime = true;
       }
     }
+    replanClearedOthers();
   }
 
   private findEdgeBetween(a: string, b: string): MapEdge | undefined {
@@ -1805,14 +1899,9 @@ export class SimulationEngine implements Simulation {
             r.state = 'CHARGING';
           } else if (curN?.type === 'standby' || curN?.type === 'charge') {
             r.state = 'IDLE';
-          } else {
-            this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
           }
         } else if (r.state === 'IDLE') {
-          const curN = this.nodeMap.get(r.nodeId);
-          if (curN && curN.type !== 'standby' && curN.type !== 'charge') {
-            this.sendRobotToNearestType(r, r.battery < this.params.minBatteryDispatch ? 'charge' : 'standby');
-          }
+          // Off-standby/charge IDLE rerouting handled at 1 Hz in step dispatch cycle
         }
         continue;
       }
@@ -1952,7 +2041,7 @@ export class SimulationEngine implements Simulation {
             this.waitTimerByRobot.set(r.id, waited);
 
             // Replan if lag exceeds threshold in smart mode (Spec 6.1, 6.6)
-            if (waited >= this.params.replanLagThresholdS && r.replanCount < 5) {
+            if (waited >= this.params.replanLagThresholdS && r.replanCount < 20) {
               this.waitTimerByRobot.set(r.id, 0);
               r.replanCount++;
               // If stuck waiting on a blocker at next node, temporarily block that edge or yield to retreat bay
@@ -1970,7 +2059,7 @@ export class SimulationEngine implements Simulation {
                   blockedEdges: tempBlocked,
                 });
                 if (alt.found) {
-                  this.planRobotLegToGoal(r, targetGoal, loaded, task);
+                  this.planRobotLegToGoal(r, targetGoal, loaded, task, tempBlocked);
                   continue;
                 }
               }
