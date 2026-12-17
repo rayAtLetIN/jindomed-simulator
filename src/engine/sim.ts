@@ -266,11 +266,9 @@ export class SimulationEngine implements Simulation {
       task.etaAtOrderS = Math.round(orderEta.totalEtaS * 10) / 10;
     }
 
-    // Trigger immediate P0 dispatch/preemption if applicable (R2, A4)
+    // Trigger immediate dispatch/preemption only for P0 (P1-P4 wait for next 1s batch cycle so simultaneous orders batch together)
     if (task.priority === 'P0') {
       this.dispatchP0Tasks();
-    } else if (this.clock.simTimeS - this.lastDispatchT >= 0.5) {
-      this.runDispatchCycle();
     }
     return res;
   }
