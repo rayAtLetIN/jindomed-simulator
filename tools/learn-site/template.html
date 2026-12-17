@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JindoCloud</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1222);--ink:light-dark(#0c1b33,#e8eef7);--mute:light-dark(#56627a,#9fb0c8);--rule:light-dark(#dce3ec,#22324a);--teal:light-dark(#1f6fd0,#5aa2ef);--navy:light-dark(#05306f,#0c2b5e);--tint:light-dark(#e9f1fb,#0f1f38);--gold:light-dark(#c27a12,#f0b44c);--card:light-dark(#f4f7fb,#111c2e);--code:light-dark(#f4f7fb,#0f1a2c)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 Inter,"Noto Sans SC","Noto Sans TC",system-ui,sans-serif}
+html:lang(zh-Hant) body{font-family:Inter,"Noto Sans TC","Noto Sans SC",system-ui,sans-serif}
+a{color:var(--teal)}
+button{font:inherit;color:inherit;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);cursor:pointer}
+button.pri{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{position:sticky;top:0;z-index:10;background:#fff;color:#05306f;border-bottom:1px solid #dce3ec}
+header .in{display:flex;align-items:center;gap:12px;min-height:60px;padding-inline:max(3vw,14px);max-width:1360px;margin:0 auto;flex-wrap:wrap}
+header a.brand{display:flex;align-items:center;gap:12px;color:#05306f;text-decoration:none;font-weight:800;font-size:17px;margin-inline-end:auto}
+header img{height:34px;width:auto}
+.langs{display:flex;gap:4px}
+.langs button{min-height:40px;padding:0 12px;background:#fff;color:#05306f;border-color:#b9c7dc}
+.langs button[aria-pressed=true]{background:#05306f;color:#fff;border-color:#05306f}
+#menu{display:none;background:#fff;color:#05306f;border-color:#b9c7dc}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:40px;max-width:1360px;margin:0 auto;padding-inline:max(3vw,14px)}
+nav.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 92px);overflow:auto;padding-block:24px}
+nav.toc h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 10px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav.toc a{display:block;padding:8px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.4}
+nav.toc a:hover{background:var(--card)}
+nav.toc a[aria-current=page]{background:var(--tint);color:var(--teal);font-weight:600}
+nav.toc .lab-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-inline-start:6px;vertical-align:middle}
+main{padding-block:28px 64px;max-width:900px}
+main h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:4px 0 18px;color:var(--navy)}
+main h3{font-size:21px;line-height:1.3;margin:34px 0 10px;color:var(--teal)}
+main p,main li{max-width:72ch}
+.banner{background:var(--tint);border-radius:10px;padding:10px 16px;font-size:14px;color:var(--mute);margin-bottom:20px}
+pre{background:var(--code);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;overflow:auto;font-size:14px;line-height:1.55}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+p code,li code,td code{background:var(--code);padding:1px 5px;border-radius:5px}
+.math{overflow-x:auto;padding:6px 0;margin:10px 0}
+.tw{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;font-size:15px;line-height:1.5}
+th,td{border:1px solid var(--rule);padding:7px 10px;text-align:start;vertical-align:top}
+th{background:var(--card)}
+blockquote{margin:14px 0;padding:8px 16px;border-inline-start:4px solid var(--teal);background:var(--card);border-radius:0 8px 8px 0}
+.labbox{border:2px solid var(--teal);border-radius:14px;margin:30px 0;overflow:hidden;background:var(--bg)}
+.labbox .lh{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 18px;background:var(--tint)}
+.labbox .lh b{font-size:18px;color:var(--teal)}
+.labbox .lh .tag{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--teal);border-radius:999px;padding:2px 10px}
+.labbox .lh p{flex-basis:100%;margin:0;font-size:15px;color:var(--mute)}
+.labbox .lh .acts{display:flex;gap:8px;flex-wrap:wrap}
+.labbox iframe{display:block;width:100%;border:0;height:900px;background:var(--bg)}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:20px;border-top:1px solid var(--rule)}
+.pager a{display:flex;flex-direction:column;padding:12px 16px;border:1px solid var(--rule);border-radius:10px;text-decoration:none;color:var(--ink);max-width:48%}
+.pager a small{color:var(--mute)}
+.pager a:hover{border-color:var(--teal)}
+footer{border-top:1px solid var(--rule);padding:18px max(3vw,14px);color:var(--mute);font-size:14px;text-align:center}
+@media (max-width:900px){.layout{grid-template-columns:1fr;gap:0}#menu{display:inline-flex;align-items:center}nav.toc{display:none;position:static;max-height:none;border-bottom:1px solid var(--rule)}nav.toc.open{display:block}}
+@media print{header,nav.toc,.labbox,.pager{display:none}.layout{display:block}}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="#intro"><img alt="Jindo" src="data:image/png;base64,__LOGO__"><span id="site"></span></a>
+<button id="menu" aria-expanded="false" aria-controls="toc"></button>
+<div class="langs" role="group" aria-label="Language"><button data-l="hant">繁</button><button data-l="hans">简</button><button data-l="en">EN</button></div></div></header>
+<div class="layout"><nav class="toc" id="toc" aria-label="Contents"></nav><main id="main"></main></div>
+<footer id="foot"></footer>
+<script>
+{
+const DATA = /*DATA*/{}, UI = /*UI*/{}, NOTE = /*NOTE*/{}, LAB = '__LAB__';
+const LABNAME = {graph: ['图', '圖', 'Graph'], queue: ['优先队列', '優先隊列', 'Priority queue'], search: ['Dijkstra 与 A*', 'Dijkstra 與 A*', 'Dijkstra and A*'], cost: ['拥挤代价', '擁擠代價', 'Congestion cost'], lift: ['电梯等候', '升降機等候', 'Elevator wait'], hung: ['匈牙利算法', '匈牙利演算法', 'Hungarian algorithm'], st: ['时空 A*', '時空 A*', 'Space-time A*'], dead: ['死锁', '死鎖', 'Deadlock'], kal: ['卡尔曼滤波', '卡爾曼濾波', 'Kalman filter'], homo: ['单应性', '單應性', 'Homography'], exp: ['对照实验', '對照實驗', 'Controlled experiment']};
+const LI = {hans: 0, hant: 1, en: 2};
+let lang = 'hant';
+try { lang = localStorage.getItem('jlearn-lang') || 'hant'; } catch (e) {}
+if (!DATA[lang]) lang = 'hans';
+const $ = s => document.querySelector(s);
+const u = k => (UI[lang] || UI.hans)[k];
+
+function toc(cur) {
+  const d = DATA[lang];
+  $('#toc').innerHTML = `<h2>${u('toc')}</h2><ol>${d.secs.map(s => `<li><a href="#${s.id}"${s.id === cur ? ' aria-current="page"' : ''}>${s.title}${/data-lab=/.test(s.html) ? '<span class="lab-dot" aria-hidden="true"></span>' : ''}</a></li>`).join('')}</ol>`;
+}
+function labs(root) {
+  root.querySelectorAll('.labbox').forEach(box => {
+    const id = box.dataset.lab, src = `${LAB}?embed=1&lang=${lang}#${id}`;
+    box.innerHTML = `<div class="lh"><span class="tag">${u('try')}</span><b>${LABNAME[id][LI[lang]]}</b><p>${NOTE[lang]}</p><div class="acts"><button class="pri" aria-expanded="false">${u('open')}</button><a href="${LAB}?lang=${lang}#${id}" target="_blank" rel="noopener">${u('newtab')}</a></div></div>`;
+    const btn = box.querySelector('button');
+    btn.onclick = () => {
+      const fr = box.querySelector('iframe');
+      if (fr) { fr.remove(); btn.textContent = u('open'); btn.setAttribute('aria-expanded', 'false'); return; }
+      const f = document.createElement('iframe'); f.src = src; f.title = LABNAME[id][LI[lang]]; f.dataset.lab = id; f.loading = 'lazy';
+      box.appendChild(f); btn.textContent = u('close'); btn.setAttribute('aria-expanded', 'true');
+    };
+  });
+}
+function math(root) {
+  if (!window.katex) { setTimeout(() => math(root), 200); return; }
+  root.querySelectorAll('.math').forEach(el => {
+    const tex = el.textContent.replace(/^\$\$|\$\$$/g, '');
+    try { katex.render(tex, el, {displayMode: true, throwOnError: false}); } catch (e) {}
+  });
+}
+function show() {
+  const d = DATA[lang];
+  const [id, sub] = (location.hash.slice(1) || 'intro').split('/');
+  let i = d.secs.findIndex(s => s.id === id); if (i < 0) i = 0;
+  const s = d.secs[i], pv = d.secs[i - 1], nx = d.secs[i + 1];
+  const m = $('#main');
+  m.innerHTML = `${s.id === 'intro' ? `<p class="banner">${u('master')} ${u('sim')}</p><h1>${d.title}</h1>` : `<h1>${s.title}</h1>`}${s.html}
+    <nav class="pager">${pv ? `<a href="#${pv.id}"><small>← ${u('prev')}</small>${pv.title}</a>` : '<span></span>'}${nx ? `<a href="#${nx.id}" style="text-align:end"><small>${u('next')} →</small>${nx.title}</a>` : ''}</nav>`;
+  toc(s.id); labs(m); math(m);
+  if (sub) { const el = document.getElementById(sub); if (el) el.scrollIntoView(); } else window.scrollTo(0, 0);
+  $('#toc').classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false');
+  document.title = `${s.id === 'intro' ? d.title : s.title} · ${u('site')}`;
+}
+function setLang(l) {
+  if (!DATA[l]) return;
+  lang = l; try { localStorage.setItem('jlearn-lang', l); } catch (e) {}
+  document.documentElement.lang = {en: 'en', hans: 'zh-Hans', hant: 'zh-Hant'}[l];
+  document.querySelectorAll('[data-l]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.l === l)); b.disabled = !DATA[b.dataset.l]; });
+  $('#site').textContent = u('site'); $('#menu').textContent = u('toc'); $('#foot').textContent = u('sim');
+  show();
+}
+document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => setLang(b.dataset.l));
+$('#menu').onclick = () => { const o = $('#toc').classList.toggle('open'); $('#menu').setAttribute('aria-expanded', String(o)); };
+window.addEventListener('hashchange', show);
+window.addEventListener('message', e => {
+  if (!e.data || e.data.type !== 'jl-h') return;
+  document.querySelectorAll('.labbox iframe').forEach(f => { if (f.contentWindow === e.source) f.style.height = Math.max(400, Math.ceil(e.data.h) + 4) + 'px'; });
+});
+setLang(lang);
+}
+</script>
+</body>
+</html>
