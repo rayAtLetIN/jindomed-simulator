@@ -10,21 +10,22 @@ import type {
   TaskStatus,
 } from '../types';
 
-// Strict State Machine (Tech Doc 5.3)
+// Strict State Machine (Tech Doc 5.3 & v1.1 R1)
 export const ALLOWED_TRANSITIONS: Record<TaskStatus, TaskStatus[]> = {
   CREATED: ['VALIDATED', 'REJECTED'],
   VALIDATED: ['QUEUED'],
   QUEUED: ['ASSIGNED', 'CANCELLED'],
-  ASSIGNED: ['TO_PICKUP', 'QUEUED', 'CANCELLED'],
-  TO_PICKUP: ['DOCKING', 'QUEUED', 'CANCELLED'],
-  DOCKING: ['READY', 'FAILED', 'CANCELLED'],
-  READY: ['IN_TRANSIT', 'CANCELLED'],
+  ASSIGNED: ['TO_PICKUP', 'QUEUED', 'CANCEL_REQUESTED'],
+  TO_PICKUP: ['DOCKING', 'QUEUED', 'CANCEL_REQUESTED'],
+  DOCKING: ['READY', 'FAILED', 'CANCEL_REQUESTED'],
+  READY: ['IN_TRANSIT', 'CANCEL_REQUESTED'],
   IN_TRANSIT: ['ARRIVED', 'PAUSED', 'FAILED', 'MANUAL'],
-  PAUSED: ['IN_TRANSIT', 'MANUAL'],
+  PAUSED: ['IN_TRANSIT', 'MANUAL', 'FAILED'],
   ARRIVED: ['UNDOCKING'],
   UNDOCKING: ['DONE'],
   DONE: [],
   MANUAL: ['DONE'],
+  CANCEL_REQUESTED: ['CANCELLED', 'FAILED'],
   CANCELLED: [],
   REJECTED: [],
   FAILED: [],
@@ -42,25 +43,42 @@ const ACTIVE_BED_STATUSES = new Set<TaskStatus>([
   'PAUSED',
   'ARRIVED',
   'UNDOCKING',
+  'CANCEL_REQUESTED',
 ]);
+
+export interface ScoreOptions {
+  useAging?: boolean;
+  useDueScore?: boolean;
+}
 
 export function computeDynamicScore(
   priority: Priority,
-  requestedAt: number,
+  createdAt: number,
   nowS: number,
   dueAt: number | undefined,
-  params: Params
+  params: Params,
+  opts: ScoreOptions = {}
 ): number {
+  const useAging = opts.useAging ?? true;
+  const useDueScore = opts.useDueScore ?? true;
   const base = params.baseScores[priority];
-  const waitMin = Math.max(0, (nowS - requestedAt) / 60);
-  const agePart = params.kAgePerMin * waitMin;
+  const waitMin = Math.max(0, (nowS - createdAt) / 60);
+  const agePart = useAging ? params.kAgePerMin * waitMin : 0;
   let duePart = 0;
-  if (dueAt !== undefined && params.tReserveMin > 0) {
+  if (useDueScore && dueAt !== undefined && params.tReserveMin > 0) {
     const tToDueMin = (dueAt - nowS) / 60;
     const ratio = 1 - tToDueMin / params.tReserveMin;
     duePart = params.kDue * Math.max(0, ratio);
   }
-  return base + agePart + duePart;
+  const raw = base + agePart + duePart;
+  // A5: Aging & due boost within P2-P4 must never cross into P1 (>= baseScores.P1) or P0
+  if (priority === 'P2' || priority === 'P3' || priority === 'P4') {
+    return Math.min(params.baseScores.P1 - 1, raw);
+  }
+  if (priority === 'P1') {
+    return Math.min(params.baseScores.P0 - 1, raw);
+  }
+  return raw;
 }
 
 export function defaultPriorityForType(type: NewTaskInput['type']): Priority {
@@ -85,6 +103,7 @@ export class TaskManager {
   private params: Params;
   private bus: EventBus;
   private alertedTimeouts = new Set<string>();
+  private scoreOpts: ScoreOptions = { useAging: true, useDueScore: true };
 
   constructor(map: MapData, params: Params, bus: EventBus) {
     this.params = params;
@@ -92,6 +111,10 @@ export class TaskManager {
     for (const n of map.nodes) {
       this.nodeMap.set(n.id, n);
     }
+  }
+
+  setScoreOptions(opts: ScoreOptions): void {
+    this.scoreOpts = { ...this.scoreOpts, ...opts };
   }
 
   updateParams(params: Params): void {
@@ -141,6 +164,7 @@ export class TaskManager {
       bedId: input.bedId,
       priority,
       requestedAt: nowS,
+      createdAt: nowS,
       dueAt: input.dueAt,
       clinicalFlags: { ...input.clinicalFlags },
       escortArrived: !input.clinicalFlags.escort,
@@ -149,10 +173,14 @@ export class TaskManager {
       createdBy: input.createdBy,
       timeline: [{ t: nowS, event: 'CREATED', detail: `${originLabel} -> ${destLabel} (${priority})` }],
       source: input.source ?? 'nurse',
+      reassignedEvents: [],
+      reassignCount: 0,
       waitSegmentS: 0,
       waitElevatorS: 0,
       turnsWhileLoaded: 0,
       thresholdsWhileLoaded: 0,
+      bedHandedOver: false,
+      areaCleared: false,
       autoConfirmAfterS: input.autoConfirmAfterS,
       escalateReason: input.escalateReason,
     };
@@ -178,31 +206,110 @@ export class TaskManager {
       throw new Error(`Illegal task transition for ${taskId}: ${task.status} -> ${nextStatus}`);
     }
     task.status = nextStatus;
-    if (nextStatus === 'TO_PICKUP' && task.pickupStartedAt === undefined) {
-      task.pickupStartedAt = nowS;
-    } else if (nextStatus === 'IN_TRANSIT' && task.transitStartedAt === undefined) {
-      task.transitStartedAt = nowS;
+    if (nextStatus === 'ASSIGNED') {
+      if (task.firstAssignedAt === undefined) task.firstAssignedAt = nowS;
+    } else if (nextStatus === 'TO_PICKUP') {
+      if (task.pickupStartedAt === undefined) task.pickupStartedAt = nowS;
+    } else if (nextStatus === 'DOCKING') {
+      if (task.arrivedPickupAt === undefined) task.arrivedPickupAt = nowS;
+    } else if (nextStatus === 'READY') {
+      if (task.clampedAt === undefined) task.clampedAt = nowS;
+    } else if (nextStatus === 'IN_TRANSIT') {
+      if (task.transitStartedAt === undefined) task.transitStartedAt = nowS;
     } else if (nextStatus === 'ARRIVED') {
       task.arrivedAt = nowS;
-    } else if (nextStatus === 'DONE' || nextStatus === 'MANUAL') {
+      if (task.arrivedDestAt === undefined) task.arrivedDestAt = nowS;
+    } else if (nextStatus === 'DONE') {
       task.completedAt = nowS;
+      if (task.handoverAt === undefined) task.handoverAt = nowS;
+      task.bedHandedOver = true;
+      task.areaCleared = true;
+    } else if (nextStatus === 'MANUAL') {
+      task.completedAt = nowS;
+      task.bedHandedOver = true;
+      task.areaCleared = true;
+    } else if (nextStatus === 'REJECTED') {
+      task.areaCleared = true;
+    } else if (nextStatus === 'FAILED') {
+      // Unconfirmed FAILED retains road resource lock until areaCleared is explicitly confirmed (R1)
+      task.areaCleared = false;
+    } else if (nextStatus === 'CANCEL_REQUESTED') {
+      task.areaCleared = false;
     }
     task.timeline.push({ t: nowS, event: nextStatus, detail });
     this.bus.emit('task/updated', { ...task });
   }
 
-  recomputeScores(nowS: number): void {
+  /**
+   * R1: Requests cancellation. QUEUED cancels immediately; assigned/docking/ready enters CANCEL_REQUESTED
+   * holding road locks until confirmCancelAreaCleared() is called.
+   */
+  requestCancel(taskId: string, nowS: number, detail = 'Cancel requested'): TaskStatus {
+    const task = this.tasks.get(taskId);
+    if (!task) throw new Error(`Task not found: ${taskId}`);
+    if (task.status === 'QUEUED') {
+      this.transition(taskId, 'CANCELLED', nowS, detail);
+      task.areaCleared = true;
+      return 'CANCELLED';
+    }
+    this.transition(taskId, 'CANCEL_REQUESTED', nowS, detail);
+    task.areaCleared = false;
+    return 'CANCEL_REQUESTED';
+  }
+
+  confirmCancelAreaCleared(taskId: string, nowS: number, detail = 'Robot released resources and confirmed area cleared'): void {
+    const task = this.tasks.get(taskId);
+    if (!task) throw new Error(`Task not found: ${taskId}`);
+    task.areaCleared = true;
+    if (task.status === 'CANCEL_REQUESTED') {
+      this.transition(taskId, 'CANCELLED', nowS, detail);
+    } else {
+      task.timeline.push({ t: nowS, event: 'AREA_CLEARED', detail });
+      this.bus.emit('task/updated', { ...task });
+    }
+  }
+
+  confirmFailureAreaCleared(taskId: string, nowS: number, detail = 'Failure site cleared and verified'): void {
+    const task = this.tasks.get(taskId);
+    if (!task) throw new Error(`Task not found: ${taskId}`);
+    task.areaCleared = true;
+    task.timeline.push({ t: nowS, event: 'AREA_CLEARED', detail });
+    this.bus.emit('task/updated', { ...task });
+  }
+
+  canReleaseRoadResources(taskId: string): boolean {
+    const task = this.tasks.get(taskId);
+    if (!task) return true;
+    if (task.status === 'CANCEL_REQUESTED') return false;
+    if (task.status === 'FAILED') return task.areaCleared;
+    return true;
+  }
+
+  upgradeToP0(taskId: string, nowS: number, reason: string): void {
+    const task = this.tasks.get(taskId);
+    if (!task) throw new Error(`Task not found: ${taskId}`);
+    if (task.priority !== 'P0') {
+      task.priority = 'P0';
+      task.upgradedToP0At = nowS;
+    }
+    task.timeline.push({ t: nowS, event: 'PRIORITY_OVERRIDE', detail: `P0: ${reason}` });
+    this.recomputeScores(nowS);
+    this.bus.emit('task/updated', { ...task });
+  }
+
+  recomputeScores(nowS: number, opts?: ScoreOptions): void {
+    const merged = { ...this.scoreOpts, ...opts };
     for (const task of this.tasks.values()) {
       if (task.status === 'QUEUED' || task.status === 'ASSIGNED' || task.status === 'TO_PICKUP') {
         const base = this.params.baseScores[task.priority];
-        const waitMin = Math.max(0, (nowS - task.requestedAt) / 60);
-        const age = this.params.kAgePerMin * waitMin;
+        const waitMin = Math.max(0, (nowS - task.createdAt) / 60);
+        const age = merged.useAging ? this.params.kAgePerMin * waitMin : 0;
         let due = 0;
-        if (task.dueAt !== undefined && this.params.tReserveMin > 0) {
+        if (merged.useDueScore && task.dueAt !== undefined && this.params.tReserveMin > 0) {
           const tToDueMin = (task.dueAt - nowS) / 60;
           due = this.params.kDue * Math.max(0, 1 - tToDueMin / this.params.tReserveMin);
         }
-        const total = base + age + due;
+        const total = computeDynamicScore(task.priority, task.createdAt, nowS, task.dueAt, this.params, merged);
         task.dynamicScore = Math.round(total * 100) / 100;
         task.scoreBreakdown = {
           base,

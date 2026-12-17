@@ -4,8 +4,8 @@ import { CrowdManager } from './crowd/crowdManager';
 import { buildAssignmentCostMatrix, hungarianAssign } from './dispatch/hungarian';
 import { ElevatorManager } from './elevator/elevatorManager';
 import { buildRouteWithAlternatives, findPath, getEdgeLengthMm } from './graph/pathfinder';
-import { computeKpis } from './kpi/kpiTracker';
-import { cloneParams, DEFAULT_PARAMS } from './params';
+import { computeKpis, SafetyEpisodeTracker } from './kpi/kpiTracker';
+import { cloneParams, DEFAULT_PARAMS, getDefaultSwitches } from './params';
 import { ReservationTable, reservePath, spaceTimeAStar } from './reservation/stAstar';
 import { SeededRNG } from './rng';
 import { TaskManager } from './tasks/taskManager';
@@ -27,6 +27,9 @@ import type {
   ScenarioDef,
   ScenarioEvent,
   SimCommand,
+  SimGroup,
+  SimMode,
+  SimSwitches,
   Simulation,
   Snapshot,
   Task,
@@ -40,6 +43,8 @@ export class SimulationEngine implements Simulation {
   private params: Params = cloneParams(DEFAULT_PARAMS);
   private seed = 20261216;
   private mode: 'smart' | 'baseline' = 'smart';
+  private group: SimGroup = 'smart';
+  private switches: SimSwitches = getDefaultSwitches('smart');
   private scenarioId = 'free';
 
   private clock = new SimClock();
@@ -56,6 +61,7 @@ export class SimulationEngine implements Simulation {
   private alerts: Alert[] = [];
   private alertSeq = 0;
   private routeSeq = 0;
+  private arrivalTracker = new SafetyEpisodeTracker();
   private collisionCount = 0;
   private lastDispatchT = -999;
   private lastStateBroadcastT = -999;
@@ -107,6 +113,7 @@ export class SimulationEngine implements Simulation {
     this.alertSeq = 0;
     this.routeSeq = 0;
     this.collisionCount = 0;
+    this.arrivalTracker.clear();
     this.lastDispatchT = -999;
     this.lastStateBroadcastT = -999;
     this.blockedEdges.clear();
@@ -151,8 +158,8 @@ export class SimulationEngine implements Simulation {
     }
   }
 
-  loadScenario(scenario: ScenarioDef, map: MapData, params: Params = DEFAULT_PARAMS, mode?: 'smart' | 'baseline', onCameraPreset?: (p: string) => void): void {
-    if (mode) this.mode = mode;
+  loadScenario(scenario: ScenarioDef, map: MapData, params: Params = DEFAULT_PARAMS, mode?: SimMode, onCameraPreset?: (p: string) => void): void {
+    if (mode) this.setMode(mode);
     this.scenarioId = scenario.id;
     this.onCameraPreset = onCameraPreset;
     this.load(map, scenario.robots, params, scenario.seed, scenario.startClock);
@@ -180,8 +187,31 @@ export class SimulationEngine implements Simulation {
     this.nextBgTaskT = this.clock.simTimeS + Math.max(5, Math.round(-Math.log(u) * meanIntervalS));
   }
 
-  setMode(mode: 'smart' | 'baseline'): void {
-    this.mode = mode;
+  setMode(mode: SimMode): void {
+    const resolved: SimGroup = mode === 'baseline' ? 'legacy' : mode;
+    this.group = resolved;
+    this.mode = resolved === 'smart' ? 'smart' : 'baseline';
+    this.switches = getDefaultSwitches(resolved);
+    this.tasks?.setScoreOptions({
+      useAging: this.switches.useAging,
+      useDueScore: this.switches.useDueScore,
+    });
+  }
+
+  getGroup(): SimGroup {
+    return this.group;
+  }
+
+  getSwitches(): SimSwitches {
+    return { ...this.switches };
+  }
+
+  setSwitches(patch: Partial<SimSwitches>): void {
+    this.switches = { ...this.switches, ...patch };
+    this.tasks?.setScoreOptions({
+      useAging: this.switches.useAging,
+      useDueScore: this.switches.useDueScore,
+    });
   }
 
   getMode(): 'smart' | 'baseline' {
@@ -268,12 +298,19 @@ export class SimulationEngine implements Simulation {
       case 'CANCEL_TASK': {
         const t = this.tasks.getTask(cmd.taskId);
         if (!t) return { ok: false, error: 'Task not found' };
-        // Tech Doc 5.7: cannot cancel IN_TRANSIT
+        // Tech Doc 5.7 & v1.1 R1: cannot cancel IN_TRANSIT
         if (!['QUEUED', 'ASSIGNED', 'TO_PICKUP', 'DOCKING', 'READY'].includes(t.status)) {
           return { ok: false, error: `Cannot cancel task in status ${t.status}` };
         }
-        this.tasks.transition(t.taskId, 'CANCELLED', nowS, 'Cancelled by user');
-        if (t.robotId) {
+        const nextSt = this.tasks.requestCancel(t.taskId, nowS, 'Cancelled by user');
+        if (nextSt === 'CANCEL_REQUESTED' && t.robotId) {
+          const r = this.robots.get(t.robotId);
+          if (r) {
+            r.speed = 0;
+            this.releaseRobotFromTask(r);
+          }
+          this.tasks.confirmCancelAreaCleared(t.taskId, nowS, 'Robot stopped and area cleared');
+        } else if (t.robotId) {
           const r = this.robots.get(t.robotId);
           if (r) this.releaseRobotFromTask(r);
         }
@@ -320,9 +357,13 @@ export class SimulationEngine implements Simulation {
       case 'OVERRIDE_PRIORITY': {
         const t = this.tasks.getTask(cmd.taskId);
         if (!t) return { ok: false, error: 'Task not found' };
-        t.priority = cmd.priority;
-        t.timeline.push({ t: nowS, event: 'PRIORITY_OVERRIDE', detail: `${cmd.priority}: ${cmd.reason}` });
-        this.tasks.recomputeScores(nowS);
+        if (cmd.priority === 'P0') {
+          this.tasks.upgradeToP0(t.taskId, nowS, cmd.reason);
+        } else {
+          t.priority = cmd.priority;
+          t.timeline.push({ t: nowS, event: 'PRIORITY_OVERRIDE', detail: `${cmd.priority}: ${cmd.reason}` });
+          this.tasks.recomputeScores(nowS);
+        }
         if (cmd.priority === 'P0' && ['QUEUED', 'ASSIGNED', 'TO_PICKUP'].includes(t.status)) {
           this.handleEmergencyPreemption(t);
         }
@@ -567,8 +608,10 @@ export class SimulationEngine implements Simulation {
     // 6. Advance Robots (0.1s kinematics, docking, undocking, battery)
     this.stepRobots(dtS, nowS);
 
-    // 7. Safety Invariant Verification (T14)
-    const violation = this.traffic.checkSafetyInvariants(Array.from(this.robots.values()));
+    // 7. Safety Invariant & K5 Episode Tracking
+    const robotsArr = Array.from(this.robots.values());
+    this.arrivalTracker.step(robotsArr, nowS, this.params.collisionDistMm, this.params.nearMissDistMm);
+    const violation = this.traffic.checkSafetyInvariants(robotsArr);
     if (violation) {
       this.collisionCount++;
       this.emitAlert({
@@ -1414,9 +1457,23 @@ export class SimulationEngine implements Simulation {
           else r.emptyDistanceMm += nextDist - prevDist;
 
           const frac = r.edgeLengthMm > 0 ? nextDist / r.edgeLengthMm : 1;
-          r.x = fromN.x + (toN.x - fromN.x) * frac;
-          r.y = fromN.y + (toN.y - fromN.y) * frac;
-          r.headingDeg = (Math.atan2(toN.y - fromN.y, toN.x - fromN.x) * 180) / Math.PI;
+          const dxE = toN.x - fromN.x;
+          const dyE = toN.y - fromN.y;
+          const lenE = Math.hypot(dxE, dyE);
+          let laneOffsetX = 0;
+          let laneOffsetY = 0;
+          if (!edge.singleLane && lenE > 1) {
+            // Right-hand lateral lane offset in dual-lane corridors (2600-3200mm width -> +-650..700mm)
+            const maxLaneOffset = Math.min(700, edge.width * 0.25);
+            const taper = Math.min(1, frac / 0.08, (1 - frac) / 0.08);
+            const mag = maxLaneOffset * taper;
+            // Unit vector to the right of travel direction (dxE, dyE)
+            laneOffsetX = (-dyE / lenE) * mag;
+            laneOffsetY = (dxE / lenE) * mag;
+          }
+          r.x = fromN.x + dxE * frac + laneOffsetX;
+          r.y = fromN.y + dyE * frac + laneOffsetY;
+          r.headingDeg = (Math.atan2(dyE, dxE) * 180) / Math.PI;
 
           if (nextDist >= r.edgeLengthMm - 1e-3) {
             // Arrived at toNode
@@ -1645,19 +1702,27 @@ export class SimulationEngine implements Simulation {
     const allTasks = this.tasks.getAllTasks();
     const allRobots = Array.from(this.robots.values()).map((r) => ({ ...r }));
     const trafficSnap = this.traffic.getSnapshot();
+    const ep = this.arrivalTracker.getEpisodes(this.params.collisionDistMm);
     const kpi = computeKpis(
       allTasks,
       allRobots,
       nowS,
       this.elevators.getWaitStats(),
       this.traffic.getDeadlockCounts(),
-      this.collisionCount
+      this.collisionCount,
+      {
+        trackCapMin: this.params.trackCapMin,
+        collisionEpisodes: ep.collisions,
+        nearMissEpisodes: ep.nearMisses,
+      }
     );
 
     return {
       simTimeS: nowS,
       clockStr: this.clock.formatClock(true),
       mode: this.mode,
+      group: this.group,
+      switches: { ...this.switches },
       seed: this.seed,
       scenarioId: this.scenarioId,
       tasks: allTasks.map((t) => ({ ...t, timeline: [...t.timeline] })),

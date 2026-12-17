@@ -29,7 +29,7 @@ describe('T14 & T15 - Multi-Seed Safety Invariants, Determinism & Scenario Crite
 
     for (let i = 0; i < 30; i++) {
       const snap = runToCompletion(s1, 1000 + i, 'smart', 3600);
-      expect(snap.kpi.collisionCount).toBe(0);
+      expect(snap.kpi.invariantViolationCount).toBe(0);
       expect(snap.kpi.completedTasks).toBe(expectedTasks);
       expect(snap.kpi.deadlockUnresolvedCount).toBe(0);
     }
@@ -41,7 +41,7 @@ describe('T14 & T15 - Multi-Seed Safety Invariants, Determinism & Scenario Crite
 
     for (let i = 0; i < 30; i++) {
       const snap = runToCompletion(s3, 2000 + i, 'smart', 3600);
-      expect(snap.kpi.collisionCount).toBe(0);
+      expect(snap.kpi.invariantViolationCount).toBe(0);
       expect(snap.kpi.completedTasks).toBe(expectedTasks);
       expect(snap.kpi.deadlockUnresolvedCount).toBe(0);
     }

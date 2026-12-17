@@ -19,6 +19,7 @@ export type TaskStatus =
   | 'UNDOCKING'
   | 'DONE'
   | 'MANUAL'
+  | 'CANCEL_REQUESTED'
   | 'CANCELLED'
   | 'REJECTED'
   | 'FAILED';
@@ -30,6 +31,14 @@ export interface ClinicalFlags {
   oxygen: boolean;
   isolation: boolean;
   infusionPump: boolean;
+}
+
+export interface ReassignEvent {
+  t: number;
+  reason: 'reassign' | 'p0_preempt';
+  fromRobot?: string;
+  toRobot?: string;
+  savedS?: number;
 }
 
 export interface TaskTimelineEntry {
@@ -48,7 +57,9 @@ export interface Task {
   destLabel: string; // e.g., "Radiology CT-1"
   bedId: string;
   priority: Priority;
-  requestedAt: number; // simulation seconds
+  requestedAt: number; // simulation seconds (alias of createdAt)
+  createdAt: number; // simulation seconds (K1)
+  upgradedToP0At?: number; // simulation seconds when upgraded to P0 (K1/K2)
   dueAt?: number; // scheduled / latest depart simulation seconds
   clinicalFlags: ClinicalFlags;
   escortArrived?: boolean;
@@ -63,15 +74,28 @@ export interface Task {
   dockingStep?: number; // 0..6 (7 steps)
   dockingProgressS?: number;
   undockingProgressS?: number;
+  firstAssignedAt?: number; // K1
+  reassignedEvents: ReassignEvent[]; // K1
+  reassignCount: number; // A3
   pickupStartedAt?: number;
+  arrivedPickupAt?: number; // K1
+  clampedAt?: number; // K1
   transitStartedAt?: number;
   arrivedAt?: number;
+  arrivedDestAt?: number; // K1
+  handoverAt?: number; // K1
   completedAt?: number;
   predictedEtaS?: number;
+  etaAtOrderS?: number; // K1/K7
+  etaAtDispatchS?: number; // K1/K7
+  etaAtRerouteS?: number; // K1/K7
+  etaAtRerouteRefT?: number; // K7 reference timestamp for reroute ETA
   waitSegmentS: number;
   waitElevatorS: number;
-  turnsWhileLoaded: number;
-  thresholdsWhileLoaded: number;
+  turnsWhileLoaded: number; // K6
+  thresholdsWhileLoaded: number; // K6
+  bedHandedOver: boolean; // R1
+  areaCleared: boolean; // R1
   autoConfirmAfterS?: number;
   escalateReason?: string;
   dynamicScore?: number;
@@ -139,6 +163,11 @@ export interface Robot {
   loadedDistanceMm: number;
   totalActiveTimeS: number;
   replanCount: number;
+  routeGen?: number; // T4/R7 generation counter
+  routeVer?: number; // R7 route version
+  elevatorWaitStartedAt?: number; // E2 tracking start of wait at lobby
+  excludedElevatorIds?: string[]; // E2 switched-away elevators
+  isPreemptedOrSwitched?: boolean;
 }
 
 export type RouteAction =
@@ -151,13 +180,23 @@ export type RouteAction =
   | 'dock'
   | 'undock';
 
+export interface ResourceInterval {
+  resource: string;
+  kind: 'node' | 'edge' | 'wait_zone' | 'elevator_car';
+  startS: number;
+  endS: number;
+}
+
 export interface RouteLeg {
   from: string;
   to: string;
   edgeId?: string;
   elevatorId?: string;
   actionAtEnd: RouteAction;
-  etaS: number; // cumulative seconds from route start
+  etaS: number; // cumulative physical seconds from route start
+  durationS?: number; // physical leg duration in seconds (P1)
+  penaltyS?: number; // comfort/turn sorting penalty in equivalent seconds (P1)
+  resourceIntervals?: ResourceInterval[]; // P1/P3
   tStart?: number; // ST-A* absolute simulation time
   tEnd?: number;
   costBreakdown?: {
@@ -174,7 +213,9 @@ export interface Route {
   taskId: string;
   robot: string;
   legs: RouteLeg[];
-  totalEtaS: number;
+  totalEtaS: number; // physical ETA sum only (sum of durationS, NEVER penaltyS)
+  totalPenaltyS?: number; // comfort/turn sorting penalty sum
+  resourceIntervals?: ResourceInterval[];
   explain: string;
   explainKey?: string;
   explainParams?: Record<string, string | number>;
@@ -296,6 +337,7 @@ export interface MapNode {
   labelZhTw?: string;
   labelZhCn?: string;
   closed?: boolean;
+  approvedWaitZone?: boolean;
 }
 
 export interface MapEdge {
@@ -360,11 +402,15 @@ export interface Params {
   kAgePerMin: number;
   kDue: number;
   tReserveMin: number;
-  // Hungarian assignment (Tech Doc 6.2, Spec 6.3)
+  // Hungarian assignment (Tech Doc 6.2, Spec 6.3, v1.1 A1-A5)
   wP: number;
   bMin: number;
   wB: number;
   wS: number;
+  serviceRewardS: number;
+  batteryPenaltyS: number;
+  reassignPenaltyS: number;
+  reassignMinGainS: number;
   minBatteryDispatch: number;
   disqualifyCost: number;
   dispatchIntervalS: number;
@@ -410,6 +456,17 @@ export interface Params {
   lobbyCapacityBeds: number; // 2
   oxygenSafeLimitMin: number; // 30
   crowdUpdateIntervalS: number; // 5
+  // v1.1 / TD v3.1 control & evaluation parameters
+  trackCapMin: number; // 60 (K4)
+  collisionDistMm: number; // 800 (K5)
+  nearMissDistMm: number; // 1500 (K5)
+  minHeadwayS: number; // 2 (T1)
+  maxLookaheadSegments: number; // 2 (T4)
+  bedLengthMm: number; // 2200 (T4)
+  revokeAckDelayS: number; // 0.5 (T4)
+  revokeAckTimeoutS: number; // 5.0 (T4)
+  elevatorSwitchWaitS: number; // 180 (E2)
+  maxDeadlockCascadeDepth: number; // 2 (T5)
 }
 
 export interface NewTaskInput {
@@ -494,23 +551,92 @@ export interface ScenarioDef {
   durationS?: number;
 }
 
+export type SimGroup = 'legacy' | 'fair_reactive' | 'fair_forecast' | 'smart';
+export type SimMode = SimGroup | 'baseline';
+
+export interface SimSwitches {
+  useLayeredAssignment: boolean;
+  useAging: boolean;
+  useDueScore: boolean;
+  useElevatorForecast: boolean;
+  useSpaceTimeReservation: boolean;
+  useP0Preemption: boolean;
+  allowReassign: boolean;
+  useComfortCost: boolean;
+}
+
+export type PermitStatus = 'GRANTED' | 'OCCUPIED' | 'REVOKE_PENDING' | 'REVOKED';
+
+export type TrafficConflictKind =
+  | 'point_conflict'
+  | 'opposite_conflict'
+  | 'confirmed_deadlock'
+  | 'temporary_block'
+  | 'manual_intervention';
+
+export interface SafetyEpisode {
+  robotA: string;
+  robotB: string;
+  startT: number;
+  endT: number;
+  minDistMm: number;
+  kind: 'collision' | 'near_miss';
+}
+
+export interface PriorityGroupStats {
+  count: number;
+  median: number | null;
+  p95: number | null;
+  max: number | null;
+}
+
+export interface EtaErrorStats {
+  count: number;
+  maeMin: number | null;
+  medianMin: number | null;
+  p95Min: number | null;
+}
+
 export interface KpiMetrics {
   totalTasks: number;
   completedTasks: number;
   activeTasks: number;
+  incompleteCount: number; // K4
+  incompleteRate: number; // K4
+  trackCapMin: number; // K4
   avgCompletionMin: number;
   avgCompletionByPriority: Partial<Record<Priority, number>>;
   avgPickupWaitMin: number;
   avgP0P1ResponseMin: number;
   maxP3WaitMin: number;
+  // K2 & K3 grouped metrics (median / p95 / max, null when count === 0)
+  completionByGroup: { P0: PriorityGroupStats; P1: PriorityGroupStats; P2_P4: PriorityGroupStats };
+  pickupResponseByGroup: { P0: PriorityGroupStats; P1: PriorityGroupStats; P2_P4: PriorityGroupStats };
+  dispatchDelayByGroup: { P0: PriorityGroupStats; P1: PriorityGroupStats; P2_P4: PriorityGroupStats };
+  truncatedCompletionByGroup: { P0: PriorityGroupStats; P1: PriorityGroupStats; P2_P4: PriorityGroupStats };
   avgElevatorActualWaitMin: number;
   elevatorPredMaeMin: number;
   totalSegmentWaitS: number;
   deadlockResolvedCount: number;
   deadlockUnresolvedCount: number;
-  collisionCount: number; // safety invariant: must remain 0
-  avgTurnsLoaded: number;
-  avgThresholdsLoaded: number;
+  manualInterventionCount: number;
+  temporaryBlockCount: number;
+  windowNoSafeStopCount: number;
+  manualVerifyRequiredCount: number;
+  p0PreemptionCount: number;
+  reassignTotalCount: number;
+  collisionCount: number; // K5 per-event episodes
+  invariantViolationCount: number; // traffic-lock / graph safety invariant count
+  nearMissCount: number; // K5 per-event episodes
+  collisionEpisodes: SafetyEpisode[];
+  nearMissEpisodes: SafetyEpisode[];
+  avgTurnsLoaded: number; // K6 proxy
+  avgThresholdsLoaded: number; // K6 proxy
+  turnsWhileLoadedTotal: number; // K6 proxy total
+  thresholdsWhileLoadedTotal: number; // K6 proxy total
+  etaErrorOrder: EtaErrorStats; // K7
+  etaErrorDispatch: EtaErrorStats; // K7
+  etaErrorReroute: EtaErrorStats; // K7
   robotUtilizationPct: number;
   emptyDistanceKm: number;
   loadedDistanceKm: number;
@@ -523,6 +649,19 @@ export interface DeadlockEvent {
   retreatNode?: string;
   cascadeDepth: number;
   resolved: boolean;
+  conflictKind?: TrafficConflictKind;
+}
+
+export interface PermitInfo {
+  id: string;
+  resource: string;
+  robotId: string;
+  gen: number;
+  status: PermitStatus;
+  grantedAt: number;
+  enteredAt?: number;
+  revokeRequestedAt?: number;
+  ackDueAt?: number;
 }
 
 export interface TrafficSnapshot {
@@ -530,12 +669,16 @@ export interface TrafficSnapshot {
   edgeHolders: Record<string, string[]>;
   waitEdges: { from: string; to: string; resource: string }[];
   deadlockLog: DeadlockEvent[];
+  permits?: PermitInfo[];
+  conflictLog?: { t: number; kind: TrafficConflictKind; robots: string[]; resource?: string; detail?: string }[];
 }
 
 export interface Snapshot {
   simTimeS: number;
   clockStr: string;
   mode: 'smart' | 'baseline';
+  group: SimGroup;
+  switches: SimSwitches;
   seed: number;
   scenarioId: string;
   tasks: Task[];
@@ -565,6 +708,7 @@ export interface Simulation {
   snapshot(): Snapshot;
   submitTask(input: NewTaskInput): { ok: boolean; taskId?: string; error?: string };
   command(cmd: SimCommand): { ok: boolean; error?: string };
-  setMode(mode: 'smart' | 'baseline'): void;
+  setMode(mode: SimMode): void;
+  setSwitches?(switches: Partial<SimSwitches>): void;
   on(topic: string, fn: (msg: unknown) => void): () => void;
 }

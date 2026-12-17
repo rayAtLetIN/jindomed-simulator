@@ -1,4 +1,53 @@
-import type { Params } from './types';
+import type { Params, SimGroup, SimSwitches } from './types';
+
+export function getDefaultSwitches(group: SimGroup): SimSwitches {
+  switch (group) {
+    case 'smart':
+      return {
+        useLayeredAssignment: true,
+        useAging: true,
+        useDueScore: true,
+        useElevatorForecast: true,
+        useSpaceTimeReservation: true,
+        useP0Preemption: true,
+        allowReassign: true,
+        useComfortCost: true,
+      };
+    case 'fair_forecast':
+      return {
+        useLayeredAssignment: false,
+        useAging: true,
+        useDueScore: true,
+        useElevatorForecast: true,
+        useSpaceTimeReservation: false,
+        useP0Preemption: true,
+        allowReassign: false,
+        useComfortCost: false,
+      };
+    case 'fair_reactive':
+      return {
+        useLayeredAssignment: false,
+        useAging: true,
+        useDueScore: true,
+        useElevatorForecast: false,
+        useSpaceTimeReservation: false,
+        useP0Preemption: true,
+        allowReassign: false,
+        useComfortCost: false,
+      };
+    case 'legacy':
+      return {
+        useLayeredAssignment: false,
+        useAging: false,
+        useDueScore: false,
+        useElevatorForecast: false,
+        useSpaceTimeReservation: false,
+        useP0Preemption: true,
+        allowReassign: false,
+        useComfortCost: false,
+      };
+  }
+}
 
 // Default simulation parameters centralized per Spec Section 6 & 12.5
 export const DEFAULT_PARAMS: Params = {
@@ -29,6 +78,11 @@ export const DEFAULT_PARAMS: Params = {
   minBatteryDispatch: 20, // Spec 6.9: below 20% stops taking new jobs
   disqualifyCost: 1e6, // Handbook 6.3: BIG constant
   dispatchIntervalS: 1, // Spec 6.1: 1s cycle
+  // v1.1 / TD v3.1 Layered Hungarian parameters
+  serviceRewardS: 3600, // M in seconds
+  batteryPenaltyS: 180, // seconds penalty when below bMin
+  reassignPenaltyS: 120, // seconds penalty for task switch
+  reassignMinGainS: 60, // A3: minimum gain threshold to allow reassign
 
   // Time-varying A* & kinematics (Tech Doc 6.3, 7.2, Spec 6.4, 6.9)
   speedEmpty: 1.0, // m/s
@@ -76,6 +130,17 @@ export const DEFAULT_PARAMS: Params = {
   lobbyCapacityBeds: 2, // Spec 6.6: max 2 beds waiting at lobby
   oxygenSafeLimitMin: 30, // Tech Doc 5.5
   crowdUpdateIntervalS: 5, // Spec 6.8
+  // v1.1 / TD v3.1 control & evaluation parameters
+  trackCapMin: 60,
+  collisionDistMm: 800,
+  nearMissDistMm: 1500,
+  minHeadwayS: 2,
+  maxLookaheadSegments: 2,
+  bedLengthMm: 2200,
+  revokeAckDelayS: 0.5,
+  revokeAckTimeoutS: 5.0,
+  elevatorSwitchWaitS: 180,
+  maxDeadlockCascadeDepth: 2,
 };
 
 export function cloneParams(p: Params = DEFAULT_PARAMS): Params {
