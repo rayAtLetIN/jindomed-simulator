@@ -1,4 +1,5 @@
 import type { EventBus } from '../bus';
+import type { ExogenousStream } from '../exogenous';
 import type { SeededRNG } from '../rng';
 import type { MapData, Params } from '../types';
 
@@ -12,6 +13,8 @@ export class CrowdManager {
   private surges = new Map<string, { rho: number; untilT: number }>();
   private profileOverride?: 'morning_peak' | 'afternoon_peak' | 'off_peak';
   private lastUpdateT = -999;
+  private exogenousStream?: ExogenousStream;
+  private streamCursor = 0;
 
   constructor(map: MapData, params: Params, rng: SeededRNG, bus: EventBus) {
     this.map = map;
@@ -26,6 +29,11 @@ export class CrowdManager {
 
   setProfile(profile?: 'morning_peak' | 'afternoon_peak' | 'off_peak'): void {
     this.profileOverride = profile;
+  }
+
+  setExogenousStream(stream?: ExogenousStream): void {
+    this.exogenousStream = stream;
+    this.streamCursor = 0;
   }
 
   injectSurge(zoneId: string, rho: number, durationS: number, nowS: number): void {
@@ -46,6 +54,40 @@ export class CrowdManager {
       return;
     }
     this.lastUpdateT = nowS;
+
+    // Replay pre-generated exogenous tick if within stream coverage (B3)
+    if (this.exogenousStream && this.streamCursor < this.exogenousStream.crowdTicks.length) {
+      while (
+        this.streamCursor + 1 < this.exogenousStream.crowdTicks.length &&
+        this.exogenousStream.crowdTicks[this.streamCursor + 1].t <= nowS + 1e-6
+      ) {
+        this.streamCursor++;
+      }
+      const tick = this.exogenousStream.crowdTicks[this.streamCursor];
+      if (tick && tick.t <= nowS + this.params.crowdUpdateIntervalS) {
+        this.streamCursor++;
+        for (const z of this.map.cameraZones) {
+          const surge = this.surges.get(z.id);
+          if (surge && nowS <= surge.untilT) {
+            this.rhoByZone[z.id] = Math.round(surge.rho * 100) / 100;
+            this.peopleByZone[z.id] = Math.round(z.capacityPeople * surge.rho);
+          } else {
+            if (surge) this.surges.delete(z.id);
+            this.rhoByZone[z.id] = tick.rhoByZone[z.id] ?? 0.25;
+            this.peopleByZone[z.id] = tick.peopleByZone[z.id] ?? Math.round(z.capacityPeople * 0.25);
+          }
+        }
+        for (const arr of tick.lobbyArrivals) {
+          onElevatorLobbyArrivals(arr.elevatorId, arr.floor, arr.addedPeople);
+        }
+        this.bus.emit('crowd/update', {
+          t: nowS,
+          rhoByZone: { ...this.rhoByZone },
+          peopleByZone: { ...this.peopleByZone },
+        });
+        return;
+      }
+    }
 
     const isPeak =
       this.profileOverride === 'morning_peak' ||

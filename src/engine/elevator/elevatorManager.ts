@@ -6,19 +6,27 @@ export function predictElevatorWaitMin(
   qPeople: number,
   capacityBeds: number,
   cycleMin: number,
-  lambdaMinPerPerson: number
+  lambdaMinPerPerson: number,
+  groupSizeC = 1
 ): number {
   const k = Math.max(1, capacityBeds);
-  return (Math.floor(qBeds / k) + 0.5) * cycleMin + lambdaMinPerPerson * qPeople;
+  const c = Math.max(1, groupSizeC);
+  const effectiveCycleMin = cycleMin / c;
+  return (Math.floor(qBeds / k) + 0.5) * effectiveCycleMin + lambdaMinPerPerson * qPeople;
 }
+
+export type ElevatorObservationSource = 'lift' | 'vision';
 
 export class ElevatorManager {
   private cars = new Map<string, ElevatorCar>();
   private defs = new Map<string, ElevatorDef>();
+  private groupSizeByGroup = new Map<string, number>();
   private floorZ = new Map<string, number>();
   private params: Params;
   private bus: EventBus;
   private faultyElevators = new Set<string>();
+  private leveledByElev = new Map<string, boolean>();
+  private observationSourceByElevFloor = new Map<string, ElevatorObservationSource>();
   private actualWaitSamplesMin: number[] = [];
   private waitAbsErrorsMin: number[] = [];
   private robotWaitRecords = new Map<string, { arrivedAt: number; predictedMin: number }>();
@@ -28,7 +36,12 @@ export class ElevatorManager {
     this.bus = bus;
     for (const f of map.floors) this.floorZ.set(f.id, f.z);
     for (const def of map.elevators) {
+      this.groupSizeByGroup.set(def.group, (this.groupSizeByGroup.get(def.group) ?? 0) + 1);
+    }
+    for (const def of map.elevators) {
       this.defs.set(def.id, def);
+      this.leveledByElev.set(def.id, true);
+      const groupC = this.groupSizeByGroup.get(def.group) ?? 1;
       const hallQueue: ElevatorCar['hallQueue'] = {};
       const predictedWaitByFloorMin: Record<string, number> = {};
       for (const f of def.floors) {
@@ -38,7 +51,8 @@ export class ElevatorManager {
           0,
           def.capacityBeds,
           params.defaultCycleMin,
-          params.lambdaMinPerPerson
+          params.lambdaMinPerPerson,
+          groupC
         );
       }
       this.cars.set(def.id, {
@@ -70,14 +84,57 @@ export class ElevatorManager {
     return this.faultyElevators.has(elevatorId);
   }
 
-  setHallPeople(elevatorId: string, floor: string, people: number): void {
+  setLeveled(elevatorId: string, leveled: boolean): void {
+    this.leveledByElev.set(elevatorId, leveled);
+  }
+
+  /**
+   * R6 / E1: Vision updates crowd wait estimation ONLY; never overrides lift-interface car/door/fault state.
+   */
+  setHallPeople(
+    elevatorId: string,
+    floor: string,
+    people: number,
+    source: ElevatorObservationSource = 'vision'
+  ): void {
     const car = this.cars.get(elevatorId);
     if (!car || !car.hallQueue[floor]) return;
     car.hallQueue[floor].people = Math.max(0, Math.round(people));
+    this.observationSourceByElevFloor.set(`${elevatorId}:${floor}`, source);
     this.updatePredictions(car);
   }
 
-  injectQueue(elevatorId: string, floor: string, extraBeds: number, extraPeople: number): void {
+  getObservationSource(elevatorId: string, floor: string): ElevatorObservationSource {
+    return this.observationSourceByElevFloor.get(`${elevatorId}:${floor}`) ?? 'lift';
+  }
+
+  /**
+   * R6 / E1: Explicit lift-interface boarding authorization check.
+   * Vision estimation alone cannot authorize boarding; lift interface must confirm car arrived,
+   * door open & held (BOARDING), leveled, non-faulty, and space available.
+   */
+  canBoardLift(elevatorId: string, floor: string): boolean {
+    if (this.faultyElevators.has(elevatorId)) return false;
+    const car = this.cars.get(elevatorId);
+    const def = this.defs.get(elevatorId);
+    if (!car || !def) return false;
+    const leveled = this.leveledByElev.get(elevatorId) ?? true;
+    return (
+      car.floor === floor &&
+      car.door === 'open' &&
+      car.motionState === 'BOARDING' &&
+      leveled &&
+      car.load.robots.length < def.capacityBeds
+    );
+  }
+
+  injectQueue(
+    elevatorId: string,
+    floor: string,
+    extraBeds: number,
+    extraPeople: number,
+    source: ElevatorObservationSource = 'lift'
+  ): void {
     const car = this.cars.get(elevatorId);
     if (!car || !car.hallQueue[floor]) return;
     for (let i = 0; i < extraBeds; i++) {
@@ -88,6 +145,7 @@ export class ElevatorManager {
       });
     }
     car.hallQueue[floor].people = Math.max(0, car.hallQueue[floor].people + extraPeople);
+    this.observationSourceByElevFloor.set(`${elevatorId}:${floor}`, source);
     this.updatePredictions(car);
   }
 
@@ -98,7 +156,6 @@ export class ElevatorManager {
     if (!q.beds.some((b) => b.robotId === robotId)) {
       const entry = { robotId, priority, arrivedAt: nowS };
       if (priority === 'P0') {
-        // P0 jumps to front of queue (Spec 6.7, 6.10)
         const nonP0Idx = q.beds.findIndex((b) => b.priority !== 'P0');
         if (nonP0Idx === -1) q.beds.push(entry);
         else q.beds.splice(nonP0Idx, 0, entry);
@@ -137,10 +194,6 @@ export class ElevatorManager {
     return out;
   }
 
-  /**
-   * Advances elevator car state machines by dtS (0.1s).
-   * Returns list of robots ready to board at current floor or exit at target floor.
-   */
   step(
     dtS: number,
     nowS: number,
@@ -160,7 +213,6 @@ export class ElevatorManager {
       }
 
       if (car.motionState === 'IDLE') {
-        // Check if current floor has waiting bed/people or any floor calls
         const curQ = car.hallQueue[car.floor];
         if (car.load.robots.length > 0) {
           const rid = car.load.robots[0];
@@ -179,7 +231,6 @@ export class ElevatorManager {
           car.stateTimerS = def.doorTime;
           car.lastCycleStartT = nowS;
         } else {
-          // Pick nearest floor with waiting bed (P0 priority first); only serve crowd if no beds waiting anywhere
           const anyBedsWaiting = def.floors.some((f) => (car.hallQueue[f]?.beds.length ?? 0) > 0);
           let bestFloor: string | undefined;
           let bestScore = Infinity;
@@ -237,19 +288,25 @@ export class ElevatorManager {
               }
             }
           }
-          // Board waiting bed(s) up to capacityBeds
+          // E1 Lift Interface Boarding Authorization
           const q = car.hallQueue[car.floor];
           let boardTime = car.target === car.floor ? 12 : 4;
-          if (q && car.load.robots.length < def.capacityBeds && q.beds.length > 0) {
+          if (q && q.beds.length > 0 && this.canBoardLift(car.id, car.floor)) {
             const nextBed = q.beds.shift()!;
             if (nextBed.robotId.startsWith('SIM-BED-')) {
-              // Simulated background bed takes a ride & consumes a full cycle (board + ride + unload)
               boardTime += this.params.bedBoardTimeS * 2;
               const otherFloors = def.floors.filter((f) => f !== car.floor);
               car.target = otherFloors[0] ?? car.floor;
             } else {
               car.load.robots.push(nextBed.robotId);
               readyToBoard.push({ elevatorId: car.id, floor: car.floor, robotId: nextBed.robotId });
+              this.bus.emit(`elevator/${car.id}/boarding_authorized`, {
+                t: nowS,
+                elevatorId: car.id,
+                floor: car.floor,
+                robotId: nextBed.robotId,
+                source: 'lift',
+              });
               boardTime += this.params.bedBoardTimeS;
               const rec = this.robotWaitRecords.get(`${car.id}:${nextBed.robotId}`);
               if (rec) {
@@ -290,7 +347,6 @@ export class ElevatorManager {
               car.motionState = 'IDLE';
             }
           } else if (car.target && car.target !== car.floor) {
-            // Simulated bed trip
             car.motionState = 'MOVING';
             car.stateTimerS = this.travelTime(def, car.floor, car.target);
           } else {
@@ -313,6 +369,7 @@ export class ElevatorManager {
 
   private updatePredictions(car: ElevatorCar): void {
     const def = this.defs.get(car.id)!;
+    const groupC = this.groupSizeByGroup.get(def.group) ?? 1;
     for (const f of def.floors) {
       const q = car.hallQueue[f];
       const qBeds = q ? q.beds.length : 0;
@@ -324,7 +381,8 @@ export class ElevatorManager {
             qPeople,
             def.capacityBeds,
             car.estimatedCycleMin,
-            this.params.lambdaMinPerPerson
+            this.params.lambdaMinPerPerson,
+            groupC
           ) * 100
         ) / 100;
     }

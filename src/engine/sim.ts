@@ -1,4 +1,5 @@
 import { EventBus } from './bus';
+import type { ExogenousStream } from './exogenous';
 import { SimClock } from './clock';
 import { CrowdManager } from './crowd/crowdManager';
 import { assignLayer } from './dispatch/hungarian';
@@ -167,14 +168,27 @@ export class SimulationEngine implements Simulation {
     }
   }
 
-  loadScenario(scenario: ScenarioDef, map: MapData, params: Params = DEFAULT_PARAMS, mode?: SimMode, onCameraPreset?: (p: string) => void): void {
+  loadScenario(
+    scenario: ScenarioDef,
+    map: MapData,
+    params: Params = DEFAULT_PARAMS,
+    mode?: SimMode,
+    onCameraPreset?: (p: string) => void,
+    exogenousStream?: ExogenousStream
+  ): void {
     if (mode) this.setMode(mode);
     this.scenarioId = scenario.id;
     this.onCameraPreset = onCameraPreset;
     this.load(map, scenario.robots, params, scenario.seed, scenario.startClock);
     this.scenarioId = scenario.id;
     this.crowd.setProfile(scenario.crowdProfile);
-    this.pendingScenarioEvents = [...scenario.events].sort((a, b) => a.t - b.t);
+    if (exogenousStream) {
+      this.crowd.setExogenousStream(exogenousStream);
+      this.pendingScenarioEvents = [...exogenousStream.scenarioEvents].sort((a, b) => a.t - b.t);
+    } else {
+      this.crowd.setExogenousStream(undefined);
+      this.pendingScenarioEvents = [...scenario.events].sort((a, b) => a.t - b.t);
+    }
   }
 
   setBackgroundRate(tasksPerHour: number): void {
@@ -598,6 +612,7 @@ export class SimulationEngine implements Simulation {
       this.traffic.releaseAll(r.id);
       r.floor = 'IN_ELEVATOR';
       r.waitingReason = undefined;
+      r.elevatorWaitStartedAt = undefined;
       const task = r.taskId ? this.tasks.getTask(r.taskId) : undefined;
       if (task) task.subStatus = 'inElevator';
     }
@@ -1314,6 +1329,12 @@ export class SimulationEngine implements Simulation {
     const routeId = `R-${String(++this.routeSeq).padStart(4, '0')}`;
     const isLegacy = this.group === 'legacy';
     const isolation = task?.clinicalFlags.isolation ?? false;
+    const excludedElevators = new Set(robot.excludedElevatorIds ?? []);
+    if (!isLegacy) {
+      for (const el of this.map.elevators) {
+        if (this.elevators.isFaulty(el.id)) excludedElevators.add(el.id);
+      }
+    }
 
     const { primary, route } = buildRouteWithAlternatives(
       this.map,
@@ -1334,6 +1355,7 @@ export class SimulationEngine implements Simulation {
         ignoreComfort: isLegacy,
         useComfortCost: isLegacy ? false : this.switches.useComfortCost,
         startTimeS: this.clock.simTimeS,
+        excludedElevatorIds: excludedElevators.size > 0 ? excludedElevators : undefined,
         blockedEdges: this.blockedEdges,
       }
     );
@@ -1678,6 +1700,8 @@ export class SimulationEngine implements Simulation {
           r.taskId = undefined;
           r.route = undefined;
           r.routeLegIndex = 0;
+          r.excludedElevatorIds = undefined;
+          r.elevatorWaitStartedAt = undefined;
           if (wasIso) {
             this.pendingDisinfect.add(r.id);
             const disNode = this.map.nodes.find((n) => n.id.includes('DISINFECT')) ?? this.map.nodes.find((n) => n.type === 'standby');
@@ -1703,6 +1727,57 @@ export class SimulationEngine implements Simulation {
       }
       if (r.waitingReason === 'elevator') {
         if (task) task.waitElevatorS += dtS;
+        // E2 Common Rule (fair_reactive, fair_forecast, smart): switch elevator if faulty or wait >= elevatorSwitchWaitS
+        if (this.group !== 'legacy' && r.elevatorId && r.state !== 'IDLE') {
+          const waitedS = nowS - (r.elevatorWaitStartedAt ?? nowS);
+          if (this.elevators.isFaulty(r.elevatorId) || waitedS >= this.params.elevatorSwitchWaitS) {
+            const targetGoal = task
+              ? r.state === 'TRANSIT'
+                ? task.destNode
+                : task.originNode
+              : r.route?.legs[r.route.legs.length - 1]?.to;
+            if (targetGoal) {
+              const excluded = new Set(r.excludedElevatorIds ?? []);
+              excluded.add(r.elevatorId);
+              for (const el of this.map.elevators) {
+                if (this.elevators.isFaulty(el.id)) excluded.add(el.id);
+              }
+              const altCheck = findPath(this.map, r.nodeId, targetGoal, {
+                params: this.params,
+                algorithm: 'astar',
+                loaded: r.state === 'TRANSIT',
+                isolation: task?.clinicalFlags.isolation ?? false,
+                crowdRhoByZone: this.crowd.getRhoByZone(),
+                elevatorWaitMinByIdAndFloor: this.switches.useElevatorForecast
+                  ? this.elevators.getAllPredictedWaits()
+                  : undefined,
+                useComfortCost: this.switches.useComfortCost,
+                excludedElevatorIds: excluded,
+                blockedEdges: this.blockedEdges,
+              });
+              if (altCheck.found) {
+                this.elevators.dequeueRobot(r.elevatorId, r.floor, r.id);
+                r.excludedElevatorIds = [...excluded];
+                r.elevatorId = undefined;
+                r.elevatorTargetFloor = undefined;
+                r.waitingReason = undefined;
+                r.elevatorWaitStartedAt = undefined;
+                const switchedRoute = this.planRobotLegToGoal(r, targetGoal, r.state === 'TRANSIT', task);
+                if (task && switchedRoute) {
+                  task.etaAtRerouteS = switchedRoute.totalEtaS;
+                  task.etaAtRerouteRefT = nowS;
+                }
+                this.bus.emit('elevator/switched', {
+                  t: nowS,
+                  robotId: r.id,
+                  taskId: task?.taskId,
+                  excluded: r.excludedElevatorIds,
+                });
+                continue;
+              }
+            }
+          }
+        }
         continue;
       }
 
@@ -1849,6 +1924,7 @@ export class SimulationEngine implements Simulation {
           r.waitingReason = 'elevator';
           r.elevatorId = leg.elevatorId;
           r.elevatorTargetFloor = toN.floor;
+          if (r.elevatorWaitStartedAt === undefined) r.elevatorWaitStartedAt = nowS;
           const pred = this.elevators.enqueueRobot(leg.elevatorId, r.floor, r.id, task?.priority ?? 'P3', nowS);
           r.elevatorPredictedWaitMin = pred;
           if (task) task.subStatus = 'waitElevator';
@@ -2016,6 +2092,8 @@ export class SimulationEngine implements Simulation {
       r.elevatorId = undefined;
       r.elevatorTargetFloor = undefined;
     }
+    r.elevatorWaitStartedAt = undefined;
+    r.excludedElevatorIds = undefined;
     r.taskId = undefined;
     r.route = undefined;
     r.routeLegIndex = 0;

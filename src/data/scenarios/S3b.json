@@ -1,0 +1,33 @@
+{
+  "id": "S3b",
+  "title": "Multi-P0 High-Load Stress",
+  "titleZhTw": "多 P0 高負載壓力測試",
+  "titleZhCn": "多 P0 高负载压力测试",
+  "description": "Same map and 4-robot fleet as S3, extended with 3 staggered P0 emergencies and heavier background P1-P3 load for cross-priority sample size.",
+  "seed": 20261218,
+  "startClock": "08:55",
+  "crowdProfile": "morning_peak",
+  "robots": [
+    { "id": "JB-01", "node": "F1-STBY1", "battery": 90, "isolationCapable": true },
+    { "id": "JB-02", "node": "F2-STBY1", "battery": 86, "isolationCapable": false },
+    { "id": "JB-03", "node": "F3-STBY1", "battery": 93, "isolationCapable": false },
+    { "id": "JB-04", "node": "F4-STBY1", "battery": 89, "isolationCapable": false }
+  ],
+  "events": [
+    { "t": 0, "type": "task", "origin": "2A-01", "dest": "CT-1", "priority": "P3", "autoConfirmAfterS": 25 },
+    { "t": 10, "type": "task", "origin": "3A-01", "dest": "US-3F", "priority": "P2", "autoConfirmAfterS": 25 },
+    { "t": 20, "type": "task", "origin": "4A-01", "dest": "MRI-1", "priority": "P2", "autoConfirmAfterS": 25 },
+    { "t": 30, "type": "task", "origin": "1A-01", "dest": "DR-1", "priority": "P3", "autoConfirmAfterS": 25 },
+    { "t": 60, "type": "task", "origin": "3B-01", "dest": "OR-3F", "priority": "P1", "autoConfirmAfterS": 20 },
+    { "t": 90, "type": "task", "origin": "2B-01", "dest": "OR-2F", "priority": "P0", "clinicalFlags": { "escort": true, "oxygen": true }, "autoConfirmAfterS": 10 },
+    { "t": 150, "type": "task", "origin": "4B-01", "dest": "LAB-2F", "priority": "P2", "autoConfirmAfterS": 25 },
+    { "t": 210, "type": "task", "origin": "2A-03", "dest": "DAY-OR", "priority": "P1", "autoConfirmAfterS": 20 },
+    { "t": 280, "type": "task", "origin": "1A-03", "dest": "CT-2", "priority": "P3", "autoConfirmAfterS": 25 },
+    { "t": 360, "type": "task", "origin": "4A-03", "dest": "DSA-1", "priority": "P0", "clinicalFlags": { "escort": true, "oxygen": true }, "autoConfirmAfterS": 10 },
+    { "t": 450, "type": "task", "origin": "3A-03", "dest": "FUNC-3F", "priority": "P2", "autoConfirmAfterS": 25 },
+    { "t": 540, "type": "task", "origin": "2B-03", "dest": "OR-2F", "priority": "P1", "autoConfirmAfterS": 20 },
+    { "t": 660, "type": "task", "origin": "3B-03", "dest": "ER-RESUS", "priority": "P0", "clinicalFlags": { "oxygen": true }, "autoConfirmAfterS": 10 },
+    { "t": 750, "type": "task", "origin": "2A-05", "dest": "ENDO-4F", "priority": "P1", "autoConfirmAfterS": 20 }
+  ],
+  "endWhen": "all_done"
+}

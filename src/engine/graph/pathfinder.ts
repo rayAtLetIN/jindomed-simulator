@@ -25,6 +25,7 @@ export interface PathfindOptions {
   /** Start simulation timestamp in seconds for resourceIntervals. Default 0. */
   startTimeS?: number;
   forcedElevatorId?: string;
+  excludedElevatorIds?: Set<string>;
   blockedEdges?: Set<string>;
 }
 
@@ -196,6 +197,7 @@ export function findPath(
 
   for (const elev of map.elevators) {
     if (opts.forcedElevatorId && elev.id !== opts.forcedElevatorId) continue;
+    if (opts.excludedElevatorIds?.has(elev.id)) continue;
     if (opts.isolation && !elev.isolationCapable) continue;
     for (const f1 of elev.floors) {
       const l1 = elev.lobbies[f1];
@@ -571,6 +573,7 @@ export function buildRouteWithAlternatives(
   if (startNode && goalNode && startNode.floor !== goalNode.floor && primary.chosenElevatorId) {
     for (const elev of map.elevators) {
       if (elev.id === primary.chosenElevatorId) continue;
+      if (opts.excludedElevatorIds?.has(elev.id)) continue;
       if (opts.isolation && !elev.isolationCapable) continue;
       const alt = findPath(map, startId, goalId, { ...opts, forcedElevatorId: elev.id });
       if (alt.found) {
