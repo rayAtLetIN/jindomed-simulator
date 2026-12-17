@@ -7,12 +7,33 @@ export interface STPoint {
   t: number;
 }
 
+export function isApprovedWaitZone(node: MapNode): boolean {
+  if (typeof node.approvedWaitZone === 'boolean') return node.approvedWaitZone;
+  // R4 / TD 6.4: passing bays, standby & charge spots are approved mid-route waiting zones;
+  // junctions, lift_lobby (elevator doors), and unrelated dept/bed rooms are NOT mid-route wait zones.
+  return node.type === 'bay' || node.type === 'standby' || node.type === 'charge';
+}
+
 export class ReservationTable {
   // nodeId -> Map<t, { robotId, priority }>
   private nodeRes = new Map<string, Map<number, { robotId: string; priority: Priority }>>();
-  // directed edge "u->v" -> Map<t, { robotId, priority }>
+  // directed edge "u->v" -> Map<t, { robotId, priority }> (traversal occupancy slots)
   private edgeRes = new Map<string, Map<number, { robotId: string; priority: Priority }>>();
-  private robotEntries = new Map<string, { nodes: [string, number][]; edges: [string, number][] }>();
+  // directed edge "u->v" -> Map<entryT, robotId> (for T1 minHeadwayS following check)
+  private edgeEntries = new Map<string, Map<number, string>>();
+  private robotEntries = new Map<
+    string,
+    { nodes: [string, number][]; edges: [string, number][]; entries: [string, number][] }
+  >();
+
+  private ensureRobotRec(robotId: string) {
+    let rec = this.robotEntries.get(robotId);
+    if (!rec) {
+      rec = { nodes: [], edges: [], entries: [] };
+      this.robotEntries.set(robotId, rec);
+    }
+    return rec;
+  }
 
   hasNode(node: string, t: number, ignoreRobot?: string): boolean {
     const m = this.nodeRes.get(node);
@@ -25,12 +46,26 @@ export class ReservationTable {
     // Opposite direction (v -> u) is always forbidden (head-on swap / edge conflict)
     const rev = this.edgeRes.get(`${v}->${u}`)?.get(t);
     if (rev && rev.robotId !== ignoreRobot) return true;
-    // Same direction (u -> v): forbidden on single-lane, or if another robot is at the exact same entry slot
+    // Same direction (u -> v) at the exact slot
     const same = this.edgeRes.get(`${u}->${v}`)?.get(t);
     if (same && same.robotId !== ignoreRobot) {
       if (singleLane) return true;
-      // Even on dual-lane, keep at least 1 slot headway
       return true;
+    }
+    return false;
+  }
+
+  /**
+   * T1 / R4: Same-direction headway check on directed edge (u -> v).
+   * Rejects entry at tEntry if another robot entered within (-minHeadwayS, +minHeadwayS).
+   */
+  hasHeadwayConflict(u: string, v: string, tEntry: number, minHeadwayS: number, ignoreRobot?: string): boolean {
+    if (minHeadwayS <= 0) return false;
+    const entries = this.edgeEntries.get(`${u}->${v}`);
+    if (!entries) return false;
+    for (const [otherT, owner] of entries.entries()) {
+      if (owner === ignoreRobot) continue;
+      if (Math.abs(tEntry - otherT) < minHeadwayS) return true;
     }
     return false;
   }
@@ -42,12 +77,16 @@ export class ReservationTable {
       this.nodeRes.set(node, m);
     }
     m.set(t, { robotId, priority });
-    let rec = this.robotEntries.get(robotId);
-    if (!rec) {
-      rec = { nodes: [], edges: [] };
-      this.robotEntries.set(robotId, rec);
-    }
-    rec.nodes.push([node, t]);
+    this.ensureRobotRec(robotId).nodes.push([node, t]);
+  }
+
+  /**
+   * Registers node occupation only if currently empty (does not overwrite another robot's slot).
+   */
+  ensureNodeAt(node: string, t: number, robotId: string, priority: Priority): void {
+    const m = this.nodeRes.get(node);
+    if (m?.has(t)) return;
+    this.addNode(node, t, robotId, priority);
   }
 
   addEdge(u: string, v: string, t: number, robotId: string, priority: Priority): void {
@@ -58,12 +97,34 @@ export class ReservationTable {
       this.edgeRes.set(key, m);
     }
     m.set(t, { robotId, priority });
-    let rec = this.robotEntries.get(robotId);
-    if (!rec) {
-      rec = { nodes: [], edges: [] };
-      this.robotEntries.set(robotId, rec);
+    this.ensureRobotRec(robotId).edges.push([key, t]);
+  }
+
+  addEdgeEntry(u: string, v: string, tEntry: number, robotId: string): void {
+    const key = `${u}->${v}`;
+    let m = this.edgeEntries.get(key);
+    if (!m) {
+      m = new Map();
+      this.edgeEntries.set(key, m);
     }
-    rec.edges.push([key, t]);
+    m.set(tEntry, robotId);
+    this.ensureRobotRec(robotId).entries.push([key, tEntry]);
+  }
+
+  /**
+   * T2 / R4: Register all stationary/current robot positions before planning.
+   */
+  registerStationaryPositions(
+    positions: { robotId: string; nodeId: string; priority?: Priority }[],
+    t0: number,
+    holdSlots = 10
+  ): void {
+    const startT = Math.floor(t0);
+    for (const pos of positions) {
+      for (let tt = startT; tt < startT + holdSlots; tt++) {
+        this.ensureNodeAt(pos.nodeId, tt, pos.robotId, pos.priority ?? 'P3');
+      }
+    }
   }
 
   clearRobot(robotId: string): void {
@@ -76,6 +137,10 @@ export class ReservationTable {
     for (const [ek, t] of rec.edges) {
       const m = this.edgeRes.get(ek);
       if (m?.get(t)?.robotId === robotId) m.delete(t);
+    }
+    for (const [ek, t] of rec.entries) {
+      const m = this.edgeEntries.get(ek);
+      if (m?.get(t) === robotId) m.delete(t);
     }
     this.robotEntries.delete(robotId);
   }
@@ -91,17 +156,22 @@ export class ReservationTable {
         if (t < tMin) m.delete(t);
       }
     }
+    for (const m of this.edgeEntries.values()) {
+      for (const t of m.keys()) {
+        if (t < tMin) m.delete(t);
+      }
+    }
   }
 
   clearAll(): void {
     this.nodeRes.clear();
     this.edgeRes.clear();
+    this.edgeEntries.clear();
     this.robotEntries.clear();
   }
 
   exportList(minT = 0, maxT = Infinity): Reservation[] {
     const out: Reservation[] = [];
-    // Group contiguous slots per robot & edge for clean visualization
     for (const [ek, m] of this.edgeRes.entries()) {
       const byRobot = new Map<string, { slots: number[]; priority: Priority }>();
       for (const [t, info] of m.entries()) {
@@ -145,6 +215,7 @@ export function reservePath(
     const { node: v, t: t2 } = path[i + 1];
     table.addNode(u, t1, robotId, priority);
     if (u !== v) {
+      table.addEdgeEntry(u, v, t1, robotId);
       for (let tt = t1; tt < t2; tt++) {
         table.addEdge(u, v, tt, robotId, priority);
       }
@@ -160,11 +231,21 @@ export interface STSearchOptions {
   t0: number;
   horizonS?: number;
   holdSlots?: number;
+  minHeadwayS?: number;
   loaded: boolean;
   params?: Params;
   crowdRhoByZone?: Record<string, number>;
   blockedEdges?: Set<string>;
   ignoreRobot?: string;
+  /** T3 / R4: if goal exceeds horizon, allow partial path ONLY if endpoint is an approved waiting area. */
+  allowPartialToApprovedWaitZone?: boolean;
+  maxExpansions?: number;
+}
+
+export interface STSearchMetaResult {
+  path: STPoint[] | null;
+  isPartial: boolean;
+  reason?: 'ok' | 'partial_approved_wait' | 'start_occupied' | 'no_safe_partial_stop' | 'unreachable';
 }
 
 interface STHeapItem {
@@ -213,30 +294,36 @@ class STMinHeap {
 }
 
 /**
- * Production Space-Time A* (Handbook 7.4, Spec 6.5):
- * - Variable edge slot duration ceil(L / v)
- * - best_g relaxation on (node, t)
- * - Full edge interval collision check
- * - Goal holdSlots occupancy verification
- * - +0.01 move bias so waiting beats pointless detours
+ * Rolling-Window Prioritized Space-Time A* (TD 6.4, Spec 6.5 & v1.1 T1-T3):
+ * - Checks node conflict, opposite-direction edge swap, and same-direction headway (minHeadwayS)
+ * - Rejects departure if start node is occupied at t0 (T2)
+ * - Enforces approved waiting-zone endpoints when goal exceeds rolling window (T3)
  */
-export function spaceTimeAStar(
+export function spaceTimeAStarWithMeta(
   map: MapData,
   startId: string,
   goalId: string,
   table: ReservationTable,
   opts: STSearchOptions
-): STPoint[] | null {
+): STSearchMetaResult {
   const params = opts.params ?? DEFAULT_PARAMS;
   const horizon = opts.horizonS ?? params.stHorizonS;
   const holdSlots = opts.holdSlots ?? params.goalHoldSlots;
+  const minHeadwayS = opts.minHeadwayS ?? params.minHeadwayS;
   const t0 = Math.floor(opts.t0);
 
   const nodeMap = new Map<string, MapNode>();
   for (const n of map.nodes) nodeMap.set(n.id, n);
   const startNode = nodeMap.get(startId);
   const goalNode = nodeMap.get(goalId);
-  if (!startNode || !goalNode) return null;
+  if (!startNode || !goalNode) {
+    return { path: null, isPartial: false, reason: 'unreachable' };
+  }
+
+  // T2 / R4: If start node is occupied by another robot at t0, return no path & do not depart
+  if (table.hasNode(startId, t0, opts.ignoreRobot)) {
+    return { path: null, isPartial: false, reason: 'start_occupied' };
+  }
 
   const adj = new Map<string, { to: string; edge: MapEdge; slots: number; cost: number }[]>();
   for (const n of map.nodes) adj.set(n.id, []);
@@ -249,7 +336,9 @@ export function spaceTimeAStar(
       ? Math.min(params.speedLoaded, e.speedLimit, e.singleLane ? params.speedSingleLaneLoaded : params.speedLoaded)
       : Math.min(params.speedEmpty, e.speedLimit);
     const rho = e.cameraZone ? (opts.crowdRhoByZone?.[e.cameraZone] ?? 0) : 0;
-    const rawSec = (lenM / Math.max(0.1, speed)) * (1 + params.alpha * rho);
+    const effRho = Math.min(1, rho + (e.wetFloor ? 0.35 : 0));
+    const vEff = Math.max(0.1, speed) / (1 + params.alpha * effRho);
+    const rawSec = lenM / vEff;
     const slots = Math.max(1, Math.ceil(rawSec));
     const cost = slots + params.stMoveBias;
 
@@ -266,6 +355,24 @@ export function spaceTimeAStar(
     return Math.hypot((goalNode.x - n.x) / 1000, (goalNode.y - n.y) / 1000) / vmax;
   };
 
+  const reconstruct = (endNode: string, endT: number): STPoint[] => {
+    const path: STPoint[] = [{ node: endNode, t: endT }];
+    let prev = came.get(key(endNode, endT)) ?? null;
+    while (prev !== null) {
+      path.push(prev);
+      prev = came.get(key(prev.node, prev.t)) ?? null;
+    }
+    path.reverse();
+    return path;
+  };
+
+  const canHoldAt = (nid: string, arriveT: number): boolean => {
+    for (let tt = arriveT; tt < arriveT + holdSlots; tt++) {
+      if (table.hasNode(nid, tt, opts.ignoreRobot)) return false;
+    }
+    return true;
+  };
+
   const key = (u: string, t: number) => `${u}@${t}`;
   const bestG = new Map<string, number>();
   const came = new Map<string, { node: string; t: number } | null>();
@@ -275,28 +382,41 @@ export function spaceTimeAStar(
   came.set(key(startId, t0), null);
   heap.push({ f: h(startId), g: 0, t: t0, node: startId });
 
-  while (heap.size > 0) {
+  // Track best intermediate approved waiting zone candidate for T3 rolling-window partial stop
+  let bestPartial: { node: string; t: number; fScore: number; remH: number } | null = null;
+  const startH = h(startId);
+
+  const maxExpansions = opts.maxExpansions ?? 15000;
+  let expansions = 0;
+
+  while (heap.size > 0 && expansions < maxExpansions) {
     const cur = heap.pop()!;
     const curKey = key(cur.node, cur.t);
     if (cur.g > (bestG.get(curKey) ?? Infinity) + 1e-9) continue;
+    expansions++;
 
     if (cur.node === goalId) {
-      let goalFree = true;
-      for (let tt = cur.t; tt < cur.t + holdSlots; tt++) {
-        if (table.hasNode(goalId, tt, opts.ignoreRobot)) {
-          goalFree = false;
-          break;
-        }
+      if (canHoldAt(goalId, cur.t)) {
+        return { path: reconstruct(cur.node, cur.t), isPartial: false, reason: 'ok' };
       }
-      if (goalFree) {
-        const path: STPoint[] = [{ node: cur.node, t: cur.t }];
-        let prev = came.get(curKey) ?? null;
-        while (prev !== null) {
-          path.push(prev);
-          prev = came.get(key(prev.node, prev.t)) ?? null;
+    }
+
+    // T3: consider this state as a partial stop ONLY if it is an approved wait zone (never junction or lift_lobby)
+    // and actually progresses along the route without dead-end side detours
+    if (opts.allowPartialToApprovedWaitZone && cur.node !== startId) {
+      const curNodeObj = nodeMap.get(cur.node);
+      if (curNodeObj && isApprovedWaitZone(curNodeObj) && canHoldAt(cur.node, cur.t)) {
+        const remH = h(cur.node);
+        const fScore = cur.g + remH;
+        if (
+          remH < startH - 5 &&
+          fScore <= startH * 1.4 + 25 &&
+          (!bestPartial ||
+            fScore < bestPartial.fScore - 1e-6 ||
+            (Math.abs(fScore - bestPartial.fScore) <= 1e-6 && remH < bestPartial.remH))
+        ) {
+          bestPartial = { node: cur.node, t: cur.t, fScore, remH };
         }
-        path.reverse();
-        return path;
       }
     }
 
@@ -306,8 +426,7 @@ export function spaceTimeAStar(
     const waitNt = cur.t + 1;
     if (waitNt - t0 <= horizon && !table.hasNode(cur.node, waitNt, opts.ignoreRobot)) {
       const nObj = nodeMap.get(cur.node);
-      // Slight preference (-0.001) to wait at a bay over a junction without distorting +0.01 moveBias
-      const waitCost = nObj?.type === 'bay' ? 0.999 : 1.0;
+      const waitCost = nObj && isApprovedWaitZone(nObj) ? 0.999 : 1.0;
       const ng = cur.g + waitCost;
       const nKey = key(cur.node, waitNt);
       if (ng < (bestG.get(nKey) ?? Infinity) - 1e-9) {
@@ -322,6 +441,11 @@ export function spaceTimeAStar(
       const nt = cur.t + next.slots;
       if (nt - t0 > horizon) continue;
       if (table.hasNode(next.to, nt, opts.ignoreRobot)) continue;
+
+      // T1: Check same-direction following headway minHeadwayS
+      if (table.hasHeadwayConflict(cur.node, next.to, cur.t, minHeadwayS, opts.ignoreRobot)) {
+        continue;
+      }
 
       let edgeBlocked = false;
       for (let tt = cur.t; tt < nt; tt++) {
@@ -342,5 +466,26 @@ export function spaceTimeAStar(
     }
   }
 
-  return null;
+  if (opts.allowPartialToApprovedWaitZone) {
+    if (bestPartial) {
+      return {
+        path: reconstruct(bestPartial.node, bestPartial.t),
+        isPartial: true,
+        reason: 'partial_approved_wait',
+      };
+    }
+    return { path: null, isPartial: false, reason: 'no_safe_partial_stop' };
+  }
+
+  return { path: null, isPartial: false, reason: 'unreachable' };
+}
+
+export function spaceTimeAStar(
+  map: MapData,
+  startId: string,
+  goalId: string,
+  table: ReservationTable,
+  opts: STSearchOptions
+): STPoint[] | null {
+  return spaceTimeAStarWithMeta(map, startId, goalId, table, opts).path;
 }

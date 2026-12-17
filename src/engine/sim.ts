@@ -6,7 +6,8 @@ import { ElevatorManager } from './elevator/elevatorManager';
 import { buildRouteWithAlternatives, findPath, getEdgeLengthMm } from './graph/pathfinder';
 import { computeKpis, SafetyEpisodeTracker } from './kpi/kpiTracker';
 import { cloneParams, DEFAULT_PARAMS, getDefaultSwitches } from './params';
-import { ReservationTable, reservePath, spaceTimeAStar } from './reservation/stAstar';
+import { RobotCommandHandler } from './protocol/commandHandler';
+import { ReservationTable, reservePath, spaceTimeAStarWithMeta } from './reservation/stAstar';
 import { SeededRNG } from './rng';
 import { TaskManager } from './tasks/taskManager';
 import { TrafficManager } from './traffic/trafficManager';
@@ -62,8 +63,10 @@ export class SimulationEngine implements Simulation {
   private alertSeq = 0;
   private routeSeq = 0;
   private arrivalTracker = new SafetyEpisodeTracker();
+  private commandHandler = new RobotCommandHandler();
   private collisionCount = 0;
   private p0PreemptionCount = 0;
+  private windowNoSafeStopCount = 0;
   private p0AlertedTasks = new Set<string>();
   private lastDispatchT = -999;
   private lastStateBroadcastT = -999;
@@ -116,8 +119,10 @@ export class SimulationEngine implements Simulation {
     this.routeSeq = 0;
     this.collisionCount = 0;
     this.p0PreemptionCount = 0;
+    this.windowNoSafeStopCount = 0;
     this.p0AlertedTasks.clear();
     this.arrivalTracker.clear();
+    this.commandHandler.clear();
     this.lastDispatchT = -999;
     this.lastStateBroadcastT = -999;
     this.blockedEdges.clear();
@@ -327,6 +332,9 @@ export class SimulationEngine implements Simulation {
           const r = this.robots.get(t.robotId);
           if (r) {
             r.speed = 0;
+            r.routeGen = (r.routeGen ?? 0) + 1;
+            this.commandHandler.setRobotGen(r.id, r.routeGen);
+            this.traffic.revokeUnusedPermits(r.id, nowS);
             this.releaseRobotFromTask(r);
           }
           this.tasks.confirmCancelAreaCleared(t.taskId, nowS, 'Robot stopped and area cleared');
@@ -620,12 +628,31 @@ export class SimulationEngine implements Simulation {
       }
     }
 
-    // 5. Periodic 1s Dispatch & Deadlock Check (Spec 6.1)
+    // 5. Periodic Permit Revokes, 1s Dispatch & Deadlock Check (Spec 6.1, T4, T5)
+    this.traffic.stepPermitRevokes(nowS);
     if (nowS - this.lastDispatchT >= this.params.dispatchIntervalS - 1e-6) {
       this.lastDispatchT = nowS;
       this.reservations.clearBefore(Math.floor(nowS) - 2);
       this.tasks.checkTimeouts(nowS, (a) => this.emitAlert(a));
       this.runDispatchCycle();
+      // Retry held robots in TO_PICKUP / TRANSIT waiting for clear start / window
+      for (const r of this.robots.values()) {
+        if (
+          (r.state === 'TO_PICKUP' || r.state === 'TRANSIT') &&
+          !r.edgeId &&
+          r.floor !== 'IN_ELEVATOR' &&
+          r.waitingReason !== 'elevator' &&
+          (!r.route || r.routeLegIndex >= r.route.legs.length) &&
+          r.taskId
+        ) {
+          const tk = this.tasks.getTask(r.taskId);
+          if (tk) {
+            const tgt = r.state === 'TRANSIT' ? tk.destNode : tk.originNode;
+            this.planRobotLegToGoal(r, tgt, r.state === 'TRANSIT', tk);
+          }
+        }
+      }
+      this.traffic.pruneStaleWaits();
       this.runDeadlockResolution(nowS);
     }
 
@@ -979,6 +1006,8 @@ export class SimulationEngine implements Simulation {
             savedS: Math.round(gainS),
           });
           r.routeGen = (r.routeGen ?? 0) + 1;
+          this.commandHandler.setRobotGen(r.id, r.routeGen);
+          this.traffic.revokeUnusedPermits(r.id, nowS);
           this.reservations.clearRobot(r.id);
           this.tasks.transition(oldT.taskId, 'QUEUED', nowS, `Reassigned ${r.id} to ${t.taskId} (gain ${Math.round(gainS)}s)`);
           oldT.robotId = undefined;
@@ -1180,6 +1209,8 @@ export class SimulationEngine implements Simulation {
           oldTask.reassignCount++;
           oldTask.reassignedEvents.push({ t: nowS, reason: 'p0_preempt', fromRobot: bestR.id });
           bestR.routeGen = (bestR.routeGen ?? 0) + 1;
+          this.commandHandler.setRobotGen(bestR.id, bestR.routeGen);
+          this.traffic.revokeUnusedPermits(bestR.id, nowS);
           this.tasks.transition(oldTask.taskId, 'QUEUED', nowS, `Preempted by P0 ${p0Task.taskId}`);
           oldTask.robotId = undefined;
           oldTask.routeId = undefined;
@@ -1354,16 +1385,70 @@ export class SimulationEngine implements Simulation {
     const nowSlot = Math.floor(this.clock.simTimeS);
 
     this.reservations.clearRobot(robot.id);
-    const stPath = spaceTimeAStar(this.map, floorStart, floorGoal, this.reservations, {
+
+    // T2 / R4: Register all other robots' current stationary/active node positions before searching
+    const stationaryPositions = Array.from(this.robots.values())
+      .filter((o) => o.id !== robot.id && o.state !== 'OFFLINE' && o.floor !== 'IN_ELEVATOR')
+      .map((o) => ({
+        robotId: o.id,
+        nodeId: o.nodeId,
+        priority: (o.taskId ? this.tasks.getTask(o.taskId)?.priority : undefined) ?? ('P3' as Priority),
+      }));
+    this.reservations.registerStationaryPositions(stationaryPositions, nowSlot, 2);
+
+    let stRes = spaceTimeAStarWithMeta(this.map, floorStart, floorGoal, this.reservations, {
       t0: nowSlot,
       horizonS: this.params.stHorizonS,
       holdSlots: this.params.goalHoldSlots,
+      minHeadwayS: this.params.minHeadwayS,
       loaded,
       params: this.params,
       crowdRhoByZone: this.crowd.getRhoByZone(),
       blockedEdges: this.blockedEdges,
       ignoreRobot: robot.id,
+      allowPartialToApprovedWaitZone: true,
     });
+
+    // Fallback extension for sparse approved waiting zones on congested long hospital spines
+    if (!stRes.path && stRes.reason === 'no_safe_partial_stop') {
+      const extHorizon = Math.max(this.params.stHorizonS, 600);
+      if (extHorizon > this.params.stHorizonS) {
+        stRes = spaceTimeAStarWithMeta(this.map, floorStart, floorGoal, this.reservations, {
+          t0: nowSlot,
+          horizonS: extHorizon,
+          holdSlots: this.params.goalHoldSlots,
+          minHeadwayS: this.params.minHeadwayS,
+          loaded,
+          params: this.params,
+          crowdRhoByZone: this.crowd.getRhoByZone(),
+          blockedEdges: this.blockedEdges,
+          ignoreRobot: robot.id,
+          allowPartialToApprovedWaitZone: true,
+        });
+      }
+    }
+    const stPath = stRes.path;
+
+    if (!stPath) {
+      if (stRes.reason === 'no_safe_partial_stop') {
+        this.windowNoSafeStopCount++;
+        this.bus.emit('traffic/window_no_safe_wait', {
+          t: this.clock.simTimeS,
+          robotId: robot.id,
+          floorStart,
+          floorGoal,
+        });
+      }
+      if (!robot.edgeId && (stRes.reason === 'start_occupied' || stRes.reason === 'no_safe_partial_stop')) {
+        // Keep robot safely held at current node (will replan on next dispatch/traffic cycle)
+        robot.route = {
+          ...robot.route,
+          legs: legs.slice(0, idx),
+          usedSpaceTime: true,
+        };
+      }
+      return;
+    }
 
     if (stPath && stPath.length >= 2) {
       reservePath(stPath, robot.id, task?.priority ?? 'P3', this.reservations, this.params.goalHoldSlots);
@@ -1389,14 +1474,18 @@ export class SimulationEngine implements Simulation {
         });
       }
       if (newFloorLegs.length > 0) {
-        const tail = legs.slice(endIdx);
-        // Preserve elevator action at end of floor segment if tail starts with elevator
-        if (tail.length > 0 && tail[0].elevatorId) {
-          newFloorLegs[newFloorLegs.length - 1].actionAtEnd = `elevator_${tail[0].elevatorId}`;
-        } else {
+        if (stRes.isPartial) {
           newFloorLegs[newFloorLegs.length - 1].actionAtEnd = 'stop';
+          robot.route.legs = [...legs.slice(0, idx), ...newFloorLegs];
+        } else {
+          const tail = legs.slice(endIdx);
+          if (tail.length > 0 && tail[0].elevatorId) {
+            newFloorLegs[newFloorLegs.length - 1].actionAtEnd = `elevator_${tail[0].elevatorId}`;
+          } else {
+            newFloorLegs[newFloorLegs.length - 1].actionAtEnd = 'stop';
+          }
+          robot.route.legs = [...legs.slice(0, idx), ...newFloorLegs, ...tail];
         }
-        robot.route.legs = [...legs.slice(0, idx), ...newFloorLegs, ...tail];
         robot.route.usedSpaceTime = true;
       }
     }
@@ -1695,10 +1784,11 @@ export class SimulationEngine implements Simulation {
           const nextDist = Math.min(r.edgeLengthMm, prevDist + deltaMm);
           r.distOnEdge = nextDist;
 
-          // Release origin node once safely inside edge
           if (prevDist === 0 && nextDist > 0) {
             this.traffic.releaseNode(r.id, r.fromNode);
           }
+          // T4: Advance tail-clear distance along current edge
+          this.traffic.advanceTailClear(r.id, nextDist - prevDist);
 
           if (loaded) r.loadedDistanceMm += nextDist - prevDist;
           else r.emptyDistanceMm += nextDist - prevDist;
@@ -1848,12 +1938,20 @@ export class SimulationEngine implements Simulation {
     }
 
     if (r.state === 'TO_PICKUP' && task) {
+      if (r.nodeId !== task.originNode) {
+        this.planRobotLegToGoal(r, task.originNode, false, task);
+        return;
+      }
       r.state = 'DOCKING';
       task.dockingStep = 0;
       task.dockingProgressS = 0;
       this.tasks.transition(task.taskId, 'DOCKING', nowS, `${robotLabel(r)} arrived at bed & started docking`);
       this.bus.emit(`robot/${r.id}/event`, { t: nowS, event: 'ARRIVED_BED', taskId: task.taskId });
     } else if (r.state === 'TRANSIT' && task) {
+      if (r.nodeId !== task.destNode) {
+        this.planRobotLegToGoal(r, task.destNode, true, task);
+        return;
+      }
       this.tasks.transition(task.taskId, 'ARRIVED', nowS, `Arrived at ${task.destLabel}, awaiting handover`);
       this.arrivedAutoHandoverAt.set(task.taskId, nowS);
       this.bus.emit(`robot/${r.id}/event`, { t: nowS, event: 'ARRIVED_DEST', taskId: task.taskId });
@@ -1961,6 +2059,10 @@ export class SimulationEngine implements Simulation {
         trackCapMin: this.params.trackCapMin,
         collisionEpisodes: ep.collisions,
         nearMissEpisodes: ep.nearMisses,
+        manualInterventionCount: this.traffic.getManualInterventionCount(),
+        temporaryBlockCount: this.traffic.getTemporaryBlockCount(),
+        windowNoSafeStopCount: this.windowNoSafeStopCount,
+        manualVerifyRequiredCount: this.traffic.getManualVerifyCount(),
         p0PreemptionCount: this.p0PreemptionCount,
       }
     );
