@@ -104,149 +104,282 @@
     {
       "id": "F1-J01",
       "floor": "F1",
-      "x": 83375,
-      "y": 23925,
+      "x": 83520,
+      "y": 21750,
       "type": "junction",
       "spinOk": true
+    },
+    {
+      "id": "F1-J01B",
+      "floor": "F1",
+      "x": 83520,
+      "y": 29870,
+      "type": "junction"
     },
     {
       "id": "F1-J02",
       "floor": "F1",
-      "x": 83375,
-      "y": 39295,
+      "x": 83520,
+      "y": 38570,
       "type": "junction",
       "spinOk": true
+    },
+    {
+      "id": "F1-J02L",
+      "floor": "F1",
+      "x": 90480,
+      "y": 34510,
+      "type": "junction"
     },
     {
       "id": "F1-J03",
       "floor": "F1",
-      "x": 83375,
-      "y": 56550,
+      "x": 83520,
+      "y": 48720,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F1-J03S",
+      "floor": "F1",
+      "x": 83520,
+      "y": 55100,
+      "type": "junction"
+    },
+    {
       "id": "F1-J04",
       "floor": "F1",
-      "x": 83375,
+      "x": 83520,
       "y": 76850,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J04S",
+      "floor": "F1",
+      "x": 83520,
+      "y": 86130,
       "type": "junction"
     },
     {
       "id": "F1-J05",
       "floor": "F1",
-      "x": 83375,
-      "y": 98745,
+      "x": 83520,
+      "y": 93090,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F1-J05L",
+      "floor": "F1",
+      "x": 90045,
+      "y": 93090,
+      "type": "junction"
+    },
+    {
       "id": "F1-J06",
       "floor": "F1",
-      "x": 63800,
-      "y": 39295,
+      "x": 68875,
+      "y": 38570,
       "type": "junction"
     },
     {
       "id": "F1-J07",
       "floor": "F1",
-      "x": 46400,
-      "y": 39295,
+      "x": 57275,
+      "y": 38570,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J08M",
+      "floor": "F1",
+      "x": 36975,
+      "y": 38570,
       "type": "junction"
     },
     {
       "id": "F1-J08",
       "floor": "F1",
-      "x": 34800,
-      "y": 39295,
+      "x": 32190,
+      "y": 38570,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F1-J01W",
+      "floor": "F1",
+      "x": 83520,
+      "y": 26100,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J07E",
+      "floor": "F1",
+      "x": 71775,
+      "y": 29870,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J07N",
+      "floor": "F1",
+      "x": 57275,
+      "y": 29870,
+      "type": "junction"
+    },
+    {
       "id": "F1-J09",
       "floor": "F1",
-      "x": 63800,
-      "y": 56550,
+      "x": 64525,
+      "y": 48720,
       "type": "junction"
     },
     {
       "id": "F1-J10",
       "floor": "F1",
-      "x": 34800,
-      "y": 56550,
+      "x": 32190,
+      "y": 48720,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J10M",
+      "floor": "F1",
+      "x": 32190,
+      "y": 58725,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J10R",
+      "floor": "F1",
+      "x": 38570,
+      "y": 58725,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J10B",
+      "floor": "F1",
+      "x": 38570,
+      "y": 71775,
+      "type": "bay"
+    },
+    {
+      "id": "F1-J11R",
+      "floor": "F1",
+      "x": 38570,
+      "y": 86130,
       "type": "junction"
     },
     {
       "id": "F1-J11",
       "floor": "F1",
-      "x": 34800,
-      "y": 78300,
+      "x": 32190,
+      "y": 86130,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J11E",
+      "floor": "F1",
+      "x": 70760,
+      "y": 86130,
       "type": "junction"
     },
     {
       "id": "F1-J12",
       "floor": "F1",
-      "x": 100050,
-      "y": 23925,
+      "x": 97150,
+      "y": 21750,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J12S",
+      "floor": "F1",
+      "x": 97150,
+      "y": 29870,
       "type": "junction"
     },
     {
       "id": "F1-J13",
       "floor": "F1",
-      "x": 103675,
-      "y": 39295,
+      "x": 105270,
+      "y": 29870,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J13S",
+      "floor": "F1",
+      "x": 99325,
+      "y": 38570,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J03E",
+      "floor": "F1",
+      "x": 99325,
+      "y": 48720,
       "type": "junction"
     },
     {
       "id": "F1-J14",
       "floor": "F1",
-      "x": 108170,
-      "y": 54375,
+      "x": 99325,
+      "y": 55100,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F1-J15",
       "floor": "F1",
-      "x": 115275,
-      "y": 46400,
+      "x": 113825,
+      "y": 38570,
       "type": "bay",
       "spinOk": true
     },
     {
       "id": "F1-J16",
       "floor": "F1",
-      "x": 122525,
-      "y": 60175,
+      "x": 122960,
+      "y": 49300,
       "type": "bay",
       "spinOk": true
     },
     {
       "id": "F1-J17",
       "floor": "F1",
-      "x": 126875,
-      "y": 71775,
+      "x": 128470,
+      "y": 59740,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J17S",
+      "floor": "F1",
+      "x": 126150,
+      "y": 69600,
       "type": "junction"
     },
     {
       "id": "F1-J18",
       "floor": "F1",
-      "x": 108170,
+      "x": 99325,
       "y": 76850,
+      "type": "junction"
+    },
+    {
+      "id": "F1-J18E",
+      "floor": "F1",
+      "x": 119625,
+      "y": 74675,
       "type": "junction"
     },
     {
       "id": "F1-J19",
       "floor": "F1",
-      "x": 108170,
-      "y": 98745,
+      "x": 99325,
+      "y": 93090,
       "type": "junction"
     },
     {
       "id": "F1-DEPT-RESUS",
       "floor": "F1",
-      "x": 100050,
-      "y": 16675,
+      "x": 97150,
+      "y": 19140,
       "type": "dept",
       "dept": "ER-RESUS",
       "label": "ER Resuscitation (1F)",
@@ -256,8 +389,8 @@
     {
       "id": "F1-DEPT-CT2",
       "floor": "F1",
-      "x": 63800,
-      "y": 33350,
+      "x": 68875,
+      "y": 35960,
       "type": "dept",
       "dept": "CT-2",
       "label": "Radiology CT-2 (1F)",
@@ -267,8 +400,8 @@
     {
       "id": "F1-DEPT-CT1",
       "floor": "F1",
-      "x": 46400,
-      "y": 33350,
+      "x": 57275,
+      "y": 35960,
       "type": "dept",
       "dept": "CT-1",
       "label": "Radiology CT-1 (1F)",
@@ -278,8 +411,8 @@
     {
       "id": "F1-DEPT-DR1",
       "floor": "F1",
-      "x": 46400,
-      "y": 28275,
+      "x": 49300,
+      "y": 29870,
       "type": "dept",
       "dept": "DR-1",
       "label": "Radiology DR-1 (1F)",
@@ -289,8 +422,8 @@
     {
       "id": "F1-DEPT-MRI1",
       "floor": "F1",
-      "x": 30450,
-      "y": 32625,
+      "x": 36975,
+      "y": 35960,
       "type": "dept",
       "dept": "MRI-1",
       "label": "Radiology MRI-1 (1F)",
@@ -300,8 +433,8 @@
     {
       "id": "F1-DEPT-DSA1",
       "floor": "F1",
-      "x": 59450,
-      "y": 63800,
+      "x": 64525,
+      "y": 51475,
       "type": "dept",
       "dept": "DSA-1",
       "label": "DSA Hybrid OR (1F)",
@@ -311,8 +444,8 @@
     {
       "id": "F1-BED-1A1",
       "floor": "F1",
-      "x": 120350,
-      "y": 42775,
+      "x": 116870,
+      "y": 36975,
       "type": "bed",
       "ward": "1A",
       "beds": [
@@ -326,8 +459,8 @@
     {
       "id": "F1-BED-1A2",
       "floor": "F1",
-      "x": 129775,
-      "y": 57275,
+      "x": 126440,
+      "y": 47850,
       "type": "bed",
       "ward": "1A",
       "beds": [
@@ -341,15 +474,15 @@
     {
       "id": "F1-CHG1",
       "floor": "F1",
-      "x": 28275,
-      "y": 56550,
+      "x": 29580,
+      "y": 48720,
       "type": "charge",
       "label": "Charge Bay 1F"
     },
     {
       "id": "F1-STBY1",
       "floor": "F1",
-      "x": 76850,
+      "x": 77575,
       "y": 76850,
       "type": "standby",
       "label": "Standby Bay 1F"
@@ -357,66 +490,38 @@
     {
       "id": "F1-DISINFECT",
       "floor": "F1",
-      "x": 66700,
-      "y": 98745,
+      "x": 70760,
+      "y": 93090,
       "type": "standby",
       "label": "Disinfection Bay 1F"
     },
     {
       "id": "F1-J09_F1-J10_BAY1",
       "floor": "F1",
-      "x": 54133,
-      "y": 56550,
-      "type": "bay",
-      "spinOk": true
+      "x": 53747,
+      "y": 48720,
+      "type": "bay"
     },
     {
       "id": "F1-J09_F1-J10_BAY2",
       "floor": "F1",
-      "x": 44467,
-      "y": 56550,
-      "type": "bay",
-      "spinOk": true
+      "x": 42968,
+      "y": 48720,
+      "type": "bay"
     },
     {
-      "id": "F1-J10_F1-J11_BAY1",
+      "id": "F1-J10B_F1-J11R_BAY1",
       "floor": "F1",
-      "x": 34800,
-      "y": 63800,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F1-J10_F1-J11_BAY2",
-      "floor": "F1",
-      "x": 34800,
-      "y": 71050,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F1-J13_F1-J15_BAY1",
-      "floor": "F1",
-      "x": 109475,
-      "y": 42848,
-      "type": "bay",
-      "spinOk": true
+      "x": 38570,
+      "y": 78952,
+      "type": "bay"
     },
     {
       "id": "F1-J15_F1-J16_BAY1",
       "floor": "F1",
-      "x": 118900,
-      "y": 53288,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F1-J16_F1-J17_BAY1",
-      "floor": "F1",
-      "x": 124700,
-      "y": 65975,
-      "type": "bay",
-      "spinOk": true
+      "x": 118392,
+      "y": 43935,
+      "type": "bay"
     },
     {
       "id": "F2-L1",
@@ -451,157 +556,233 @@
     {
       "id": "F2-J01",
       "floor": "F2",
-      "x": 81925,
-      "y": 20300,
+      "x": 83375,
+      "y": 19720,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F2-J02",
       "floor": "F2",
-      "x": 81925,
-      "y": 39295,
+      "x": 83375,
+      "y": 34800,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F2-J02S",
+      "floor": "F2",
+      "x": 83375,
+      "y": 43210,
+      "type": "junction"
+    },
+    {
       "id": "F2-J03",
       "floor": "F2",
-      "x": 81925,
-      "y": 58000,
+      "x": 83375,
+      "y": 64090,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F2-J04",
       "floor": "F2",
-      "x": 81925,
-      "y": 76850,
+      "x": 83375,
+      "y": 72500,
       "type": "junction"
     },
     {
       "id": "F2-J05",
       "floor": "F2",
-      "x": 81925,
-      "y": 98165,
+      "x": 83375,
+      "y": 93525,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F2-J02L",
+      "floor": "F2",
+      "x": 90480,
+      "y": 34800,
+      "type": "junction"
+    },
+    {
+      "id": "F2-J05L",
+      "floor": "F2",
+      "x": 90045,
+      "y": 93525,
+      "type": "junction"
+    },
+    {
       "id": "F2-J06",
       "floor": "F2",
-      "x": 63800,
-      "y": 39295,
+      "x": 58000,
+      "y": 43210,
       "type": "junction"
     },
     {
       "id": "F2-J07",
       "floor": "F2",
-      "x": 34800,
-      "y": 39295,
+      "x": 32335,
+      "y": 43210,
       "type": "junction"
     },
     {
       "id": "F2-J08",
       "floor": "F2",
-      "x": 34800,
-      "y": 58000,
+      "x": 32335,
+      "y": 64090,
+      "type": "junction"
+    },
+    {
+      "id": "F2-J08R",
+      "floor": "F2",
+      "x": 39440,
+      "y": 64090,
       "type": "junction"
     },
     {
       "id": "F2-J09",
       "floor": "F2",
       "x": 63800,
-      "y": 76850,
+      "y": 72500,
       "type": "junction"
     },
     {
       "id": "F2-J10",
       "floor": "F2",
-      "x": 34800,
-      "y": 76850,
+      "x": 39440,
+      "y": 72500,
+      "type": "junction"
+    },
+    {
+      "id": "F2-J11N",
+      "floor": "F2",
+      "x": 98165,
+      "y": 19720,
       "type": "junction"
     },
     {
       "id": "F2-J11",
       "floor": "F2",
-      "x": 102225,
-      "y": 26100,
+      "x": 98165,
+      "y": 28275,
       "type": "junction"
     },
     {
       "id": "F2-J12",
       "floor": "F2",
-      "x": 108605,
-      "y": 39295,
+      "x": 98165,
+      "y": 35525,
+      "type": "junction"
+    },
+    {
+      "id": "F2-J12S",
+      "floor": "F2",
+      "x": 98165,
+      "y": 43210,
+      "type": "junction"
+    },
+    {
+      "id": "F2-J12E",
+      "floor": "F2",
+      "x": 107300,
+      "y": 35525,
       "type": "junction"
     },
     {
       "id": "F2-J13",
       "floor": "F2",
-      "x": 108605,
-      "y": 54375,
+      "x": 98165,
+      "y": 54448,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F2-J13M",
+      "floor": "F2",
+      "x": 98165,
+      "y": 64090,
+      "type": "junction"
+    },
+    {
+      "id": "F2-J13S",
+      "floor": "F2",
+      "x": 98165,
+      "y": 72500,
+      "type": "junction"
+    },
+    {
+      "id": "F2-J17",
+      "floor": "F2",
+      "x": 98165,
+      "y": 93525,
+      "type": "junction"
+    },
+    {
+      "id": "F2-J11E",
+      "floor": "F2",
+      "x": 108460,
+      "y": 32625,
+      "type": "junction"
+    },
+    {
       "id": "F2-J14",
       "floor": "F2",
-      "x": 118900,
-      "y": 51475,
+      "x": 119770,
+      "y": 45675,
       "type": "bay",
       "spinOk": true
     },
     {
+      "id": "F2-J14B",
+      "floor": "F2",
+      "x": 127310,
+      "y": 56840,
+      "type": "bay"
+    },
+    {
       "id": "F2-J15",
       "floor": "F2",
-      "x": 122525,
-      "y": 65975,
+      "x": 131370,
+      "y": 67860,
       "type": "bay",
       "spinOk": true
     },
     {
       "id": "F2-J16",
       "floor": "F2",
-      "x": 122525,
-      "y": 80475,
-      "type": "bay",
+      "x": 128760,
+      "y": 79025,
+      "type": "junction",
       "spinOk": true
     },
     {
-      "id": "F2-J17",
+      "id": "F2-J16S",
       "floor": "F2",
-      "x": 108605,
-      "y": 98165,
+      "x": 126440,
+      "y": 90770,
       "type": "junction"
     },
     {
-      "id": "F2-DEPT-OR",
+      "id": "F2-J17E",
       "floor": "F2",
-      "x": 110925,
-      "y": 28275,
-      "type": "dept",
-      "dept": "OR-2F",
-      "label": "Operating Room (2F)",
-      "labelZhTw": "2F 手術室",
-      "labelZhCn": "2F 手术室"
+      "x": 119625,
+      "y": 90770,
+      "type": "junction"
     },
     {
-      "id": "F2-DEPT-DAYOR",
+      "id": "F2-J17M",
       "floor": "F2",
-      "x": 55100,
-      "y": 71050,
-      "type": "dept",
-      "dept": "DAY-OR",
-      "label": "Day Surgery OR (2F)",
-      "labelZhTw": "2F 門診手術室",
-      "labelZhCn": "2F 门诊手术室"
+      "x": 112375,
+      "y": 93525,
+      "type": "junction"
     },
     {
       "id": "F2-DEPT-LAB",
       "floor": "F2",
-      "x": 55100,
-      "y": 31900,
+      "x": 58000,
+      "y": 40600,
       "type": "dept",
       "dept": "LAB-2F",
       "label": "Clinical Lab (2F)",
@@ -609,10 +790,32 @@
       "labelZhCn": "2F 检验科"
     },
     {
+      "id": "F2-DEPT-DAYOR",
+      "floor": "F2",
+      "x": 63800,
+      "y": 74675,
+      "type": "dept",
+      "dept": "DAY-OR",
+      "label": "Day Surgery OR (2F)",
+      "labelZhTw": "2F 門診手術室",
+      "labelZhCn": "2F 门诊手术室"
+    },
+    {
+      "id": "F2-DEPT-OR",
+      "floor": "F2",
+      "x": 111360,
+      "y": 32625,
+      "type": "dept",
+      "dept": "OR-2F",
+      "label": "Operating Room (2F)",
+      "labelZhTw": "2F 手術室",
+      "labelZhCn": "2F 手术室"
+    },
+    {
       "id": "F2-BED-2B1",
       "floor": "F2",
-      "x": 94975,
-      "y": 16675,
+      "x": 94250,
+      "y": 17690,
       "type": "bed",
       "ward": "2B",
       "beds": [
@@ -626,8 +829,8 @@
     {
       "id": "F2-BED-2B2",
       "floor": "F2",
-      "x": 106575,
-      "y": 18125,
+      "x": 101210,
+      "y": 25375,
       "type": "bed",
       "ward": "2B",
       "beds": [
@@ -641,8 +844,8 @@
     {
       "id": "F2-BED-2A1",
       "floor": "F2",
-      "x": 121075,
-      "y": 42775,
+      "x": 122670,
+      "y": 44225,
       "type": "bed",
       "ward": "2A",
       "beds": [
@@ -656,8 +859,8 @@
     {
       "id": "F2-BED-2A2",
       "floor": "F2",
-      "x": 131225,
-      "y": 61625,
+      "x": 134560,
+      "y": 67860,
       "type": "bed",
       "ward": "2A",
       "beds": [
@@ -671,8 +874,8 @@
     {
       "id": "F2-BED-2A3",
       "floor": "F2",
-      "x": 131950,
-      "y": 78300,
+      "x": 132240,
+      "y": 81200,
       "type": "bed",
       "ward": "2A",
       "beds": [
@@ -686,58 +889,32 @@
     {
       "id": "F2-CHG1",
       "floor": "F2",
-      "x": 28275,
-      "y": 58000,
+      "x": 29580,
+      "y": 64670,
       "type": "charge",
       "label": "Charge Bay 2F"
     },
     {
       "id": "F2-STBY1",
       "floor": "F2",
-      "x": 74675,
-      "y": 58000,
+      "x": 77575,
+      "y": 64670,
       "type": "standby",
       "label": "Standby Bay 2F"
     },
     {
       "id": "F2-J06_F2-J07_BAY1",
       "floor": "F2",
-      "x": 54133,
-      "y": 39295,
-      "type": "bay",
-      "spinOk": true
+      "x": 45168,
+      "y": 43210,
+      "type": "bay"
     },
     {
-      "id": "F2-J06_F2-J07_BAY2",
+      "id": "F2-J11E_F2-J14_BAY1",
       "floor": "F2",
-      "x": 44467,
-      "y": 39295,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F2-J12_F2-J14_BAY1",
-      "floor": "F2",
-      "x": 113753,
-      "y": 45385,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F2-J14_F2-J15_BAY1",
-      "floor": "F2",
-      "x": 120713,
-      "y": 58725,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F2-J15_F2-J16_BAY1",
-      "floor": "F2",
-      "x": 122525,
-      "y": 73225,
-      "type": "bay",
-      "spinOk": true
+      "x": 114115,
+      "y": 39150,
+      "type": "bay"
     },
     {
       "id": "F3-L1",
@@ -772,135 +949,240 @@
     {
       "id": "F3-J01",
       "floor": "F3",
-      "x": 81893,
-      "y": 27496,
+      "x": 82680,
+      "y": 25530,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F3-J02",
       "floor": "F3",
-      "x": 81893,
-      "y": 39295,
+      "x": 82680,
+      "y": 35428,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F3-J03",
       "floor": "F3",
-      "x": 81893,
-      "y": 55683,
+      "x": 82680,
+      "y": 58960,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F3-J04",
       "floor": "F3",
-      "x": 81893,
-      "y": 74692,
+      "x": 82680,
+      "y": 78625,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J05N",
+      "floor": "F3",
+      "x": 82680,
+      "y": 93833,
       "type": "junction"
     },
     {
       "id": "F3-J05",
       "floor": "F3",
-      "x": 81893,
-      "y": 98421,
+      "x": 82680,
+      "y": 100388,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F3-J02L",
+      "floor": "F3",
+      "x": 90414,
+      "y": 35428,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J05L",
+      "floor": "F3",
+      "x": 90021,
+      "y": 93833,
+      "type": "junction"
+    },
+    {
       "id": "F3-J06",
       "floor": "F3",
-      "x": 59606,
-      "y": 39295,
+      "x": 58950,
+      "y": 35428,
       "type": "junction"
     },
     {
       "id": "F3-J07",
       "floor": "F3",
-      "x": 33386,
-      "y": 39295,
+      "x": 31485,
+      "y": 35428,
       "type": "junction"
     },
     {
       "id": "F3-J08",
       "floor": "F3",
-      "x": 33386,
-      "y": 56338,
+      "x": 31485,
+      "y": 58960,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J08R",
+      "floor": "F3",
+      "x": 37712,
+      "y": 58960,
       "type": "junction"
     },
     {
       "id": "F3-J09",
       "floor": "F3",
-      "x": 59606,
-      "y": 74692,
+      "x": 58950,
+      "y": 78625,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J10R",
+      "floor": "F3",
+      "x": 37712,
+      "y": 78625,
       "type": "junction"
     },
     {
       "id": "F3-J10",
       "floor": "F3",
-      "x": 33386,
-      "y": 74692,
+      "x": 31485,
+      "y": 78625,
       "type": "junction"
     },
     {
       "id": "F3-J11",
       "floor": "F3",
-      "x": 54362,
-      "y": 98421,
+      "x": 45185,
+      "y": 100388,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J11E",
+      "floor": "F3",
+      "x": 65506,
+      "y": 100388,
       "type": "junction"
     },
     {
       "id": "F3-J12",
       "floor": "F3",
-      "x": 108900,
-      "y": 39295,
+      "x": 98018,
+      "y": 35428,
       "type": "junction"
     },
     {
       "id": "F3-J13",
       "floor": "F3",
-      "x": 108900,
-      "y": 54372,
+      "x": 98018,
+      "y": 58960,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F3-J13S",
+      "floor": "F3",
+      "x": 98018,
+      "y": 78625,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J17N",
+      "floor": "F3",
+      "x": 98018,
+      "y": 93833,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J17",
+      "floor": "F3",
+      "x": 98018,
+      "y": 100388,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J13E",
+      "floor": "F3",
+      "x": 108506,
+      "y": 58960,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J12N",
+      "floor": "F3",
+      "x": 110080,
+      "y": 35428,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J12E",
+      "floor": "F3",
+      "x": 112702,
+      "y": 43884,
+      "type": "bay"
+    },
+    {
+      "id": "F3-J12M",
+      "floor": "F3",
+      "x": 117946,
+      "y": 50045,
+      "type": "bay"
+    },
+    {
       "id": "F3-J14",
       "floor": "F3",
-      "x": 122534,
-      "y": 59616,
+      "x": 126205,
+      "y": 55682,
       "type": "bay",
       "spinOk": true
     },
     {
       "id": "F3-J15",
       "floor": "F3",
-      "x": 126467,
-      "y": 74037,
+      "x": 129876,
+      "y": 70759,
       "type": "bay",
       "spinOk": true
     },
     {
       "id": "F3-J16",
       "floor": "F3",
-      "x": 122534,
-      "y": 88458,
-      "type": "bay",
+      "x": 129089,
+      "y": 86491,
+      "type": "junction",
       "spinOk": true
     },
     {
-      "id": "F3-J17",
+      "id": "F3-J16M",
       "floor": "F3",
-      "x": 108900,
-      "y": 98421,
+      "x": 127122,
+      "y": 93702,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J16S",
+      "floor": "F3",
+      "x": 127122,
+      "y": 100388,
+      "type": "junction"
+    },
+    {
+      "id": "F3-J17E",
+      "floor": "F3",
+      "x": 111390,
+      "y": 100388,
       "type": "junction"
     },
     {
       "id": "F3-DEPT-US",
       "floor": "F3",
-      "x": 59606,
-      "y": 33396,
+      "x": 58950,
+      "y": 33264,
       "type": "dept",
       "dept": "US-3F",
       "label": "Ultrasound Center (3F)",
@@ -910,8 +1192,8 @@
     {
       "id": "F3-DEPT-OR",
       "floor": "F3",
-      "x": 28142,
-      "y": 51094,
+      "x": 29191,
+      "y": 57125,
       "type": "dept",
       "dept": "OR-3F",
       "label": "Specialty OR (3F)",
@@ -921,8 +1203,8 @@
     {
       "id": "F3-DEPT-FUNC",
       "floor": "F3",
-      "x": 53051,
-      "y": 69448,
+      "x": 58950,
+      "y": 80460,
       "type": "dept",
       "dept": "FUNC-3F",
       "label": "Functional Exam (3F)",
@@ -933,7 +1215,7 @@
       "id": "F3-BED-3A1",
       "floor": "F3",
       "x": 45185,
-      "y": 102879,
+      "y": 102485,
       "type": "bed",
       "ward": "3A",
       "beds": [
@@ -947,8 +1229,8 @@
     {
       "id": "F3-BED-3A2",
       "floor": "F3",
-      "x": 66161,
-      "y": 102879,
+      "x": 65506,
+      "y": 102485,
       "type": "bed",
       "ward": "3A",
       "beds": [
@@ -963,7 +1245,7 @@
       "id": "F3-BED-3B1",
       "floor": "F3",
       "x": 129089,
-      "y": 53716,
+      "y": 54372,
       "type": "bed",
       "ward": "3B",
       "beds": [
@@ -977,8 +1259,8 @@
     {
       "id": "F3-BED-3B2",
       "floor": "F3",
-      "x": 133022,
-      "y": 77314,
+      "x": 132760,
+      "y": 73381,
       "type": "bed",
       "ward": "3B",
       "beds": [
@@ -992,82 +1274,60 @@
     {
       "id": "F3-CHG1",
       "floor": "F3",
-      "x": 27487,
-      "y": 74692,
+      "x": 28666,
+      "y": 78625,
       "type": "charge",
       "label": "Charge Bay 3F"
     },
     {
       "id": "F3-STBY1",
       "floor": "F3",
-      "x": 74683,
-      "y": 55683,
+      "x": 77304,
+      "y": 58960,
       "type": "standby",
       "label": "Standby Bay 3F"
     },
     {
       "id": "F3-J06_F3-J07_BAY1",
       "floor": "F3",
-      "x": 50866,
-      "y": 39295,
-      "type": "bay",
-      "spinOk": true
+      "x": 49795,
+      "y": 35428,
+      "type": "bay"
     },
     {
       "id": "F3-J06_F3-J07_BAY2",
       "floor": "F3",
-      "x": 42126,
-      "y": 39295,
-      "type": "bay",
-      "spinOk": true
+      "x": 40640,
+      "y": 35428,
+      "type": "bay"
     },
     {
-      "id": "F3-J11_F3-J05_BAY1",
+      "id": "F3-J05_F3-J11E_BAY1",
       "floor": "F3",
-      "x": 63539,
-      "y": 98421,
-      "type": "bay",
-      "spinOk": true
+      "x": 74093,
+      "y": 100388,
+      "type": "bay"
     },
     {
-      "id": "F3-J11_F3-J05_BAY2",
+      "id": "F3-J11E_F3-J11_BAY1",
       "floor": "F3",
-      "x": 72716,
-      "y": 98421,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F3-J12_F3-J14_BAY1",
-      "floor": "F3",
-      "x": 113445,
-      "y": 46069,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F3-J12_F3-J14_BAY2",
-      "floor": "F3",
-      "x": 117989,
-      "y": 52842,
-      "type": "bay",
-      "spinOk": true
+      "x": 55346,
+      "y": 100388,
+      "type": "bay"
     },
     {
       "id": "F3-J14_F3-J15_BAY1",
       "floor": "F3",
-      "x": 124501,
-      "y": 66827,
-      "type": "bay",
-      "spinOk": true
+      "x": 128040,
+      "y": 63220,
+      "type": "bay"
     },
     {
       "id": "F3-J15_F3-J16_BAY1",
       "floor": "F3",
-      "x": 124501,
-      "y": 81248,
-      "type": "bay",
-      "spinOk": true
+      "x": 129482,
+      "y": 78625,
+      "type": "bay"
     },
     {
       "id": "F4-L1",
@@ -1102,134 +1362,232 @@
     {
       "id": "F4-J01",
       "floor": "F4",
-      "x": 81699,
-      "y": 25105,
+      "x": 83033,
+      "y": 26510,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F4-J02",
       "floor": "F4",
-      "x": 81699,
-      "y": 39295,
+      "x": 83033,
+      "y": 35431,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F4-J03",
       "floor": "F4",
-      "x": 81699,
-      "y": 56717,
+      "x": 83033,
+      "y": 59246,
       "type": "junction",
       "spinOk": true
     },
     {
       "id": "F4-J04",
       "floor": "F4",
-      "x": 81699,
-      "y": 76387,
+      "x": 83033,
+      "y": 79829,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J05N",
+      "floor": "F4",
+      "x": 83033,
+      "y": 94652,
       "type": "junction"
     },
     {
       "id": "F4-J05",
       "floor": "F4",
-      "x": 81699,
-      "y": 99148,
+      "x": 83033,
+      "y": 101396,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F4-J02L",
+      "floor": "F4",
+      "x": 90480,
+      "y": 35431,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J05L",
+      "floor": "F4",
+      "x": 90044,
+      "y": 94652,
+      "type": "junction"
+    },
+    {
       "id": "F4-J06",
       "floor": "F4",
-      "x": 57111,
-      "y": 39295,
+      "x": 57814,
+      "y": 35431,
       "type": "junction"
     },
     {
       "id": "F4-J07",
       "floor": "F4",
-      "x": 34631,
-      "y": 39295,
+      "x": 32875,
+      "y": 35431,
       "type": "junction"
     },
     {
       "id": "F4-J08",
       "floor": "F4",
-      "x": 34631,
-      "y": 58825,
+      "x": 32875,
+      "y": 59246,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J08R",
+      "floor": "F4",
+      "x": 38986,
+      "y": 59246,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J09E",
+      "floor": "F4",
+      "x": 64838,
+      "y": 79829,
       "type": "junction"
     },
     {
       "id": "F4-J09",
       "floor": "F4",
-      "x": 57111,
-      "y": 76387,
+      "x": 47978,
+      "y": 79829,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J10R",
+      "floor": "F4",
+      "x": 38986,
+      "y": 79829,
       "type": "junction"
     },
     {
       "id": "F4-J10",
       "floor": "F4",
-      "x": 34631,
-      "y": 76387,
+      "x": 32875,
+      "y": 79829,
       "type": "junction"
     },
     {
       "id": "F4-J11",
       "floor": "F4",
-      "x": 54301,
-      "y": 99148,
+      "x": 46574,
+      "y": 101396,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J11E",
+      "floor": "F4",
+      "x": 64838,
+      "y": 101396,
       "type": "junction"
     },
     {
       "id": "F4-J12",
       "floor": "F4",
-      "x": 108956,
-      "y": 39295,
+      "x": 97996,
+      "y": 35431,
       "type": "junction"
     },
     {
       "id": "F4-J13",
       "floor": "F4",
-      "x": 108956,
-      "y": 54188,
+      "x": 97996,
+      "y": 59246,
       "type": "junction",
       "spinOk": true
     },
     {
+      "id": "F4-J13S",
+      "floor": "F4",
+      "x": 97996,
+      "y": 79829,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J17N",
+      "floor": "F4",
+      "x": 97996,
+      "y": 94652,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J17",
+      "floor": "F4",
+      "x": 97996,
+      "y": 101396,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J13E",
+      "floor": "F4",
+      "x": 108464,
+      "y": 59246,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J13R",
+      "floor": "F4",
+      "x": 121741,
+      "y": 59246,
+      "type": "junction"
+    },
+    {
       "id": "F4-J14",
       "floor": "F4",
-      "x": 123849,
-      "y": 60230,
+      "x": 128344,
+      "y": 59246,
       "type": "bay",
       "spinOk": true
     },
     {
       "id": "F4-J15",
       "floor": "F4",
-      "x": 127361,
-      "y": 74982,
+      "x": 130452,
+      "y": 70767,
       "type": "bay",
       "spinOk": true
     },
     {
       "id": "F4-J16",
       "floor": "F4",
-      "x": 121039,
-      "y": 89735,
+      "x": 127923,
+      "y": 82007,
       "type": "junction"
     },
     {
-      "id": "F4-J17",
+      "id": "F4-J16S",
       "floor": "F4",
-      "x": 108956,
-      "y": 99148,
+      "x": 124551,
+      "y": 91140,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J16M",
+      "floor": "F4",
+      "x": 126237,
+      "y": 98867,
+      "type": "junction"
+    },
+    {
+      "id": "F4-J16B",
+      "floor": "F4",
+      "x": 126237,
+      "y": 101396,
       "type": "junction"
     },
     {
       "id": "F4-DEPT-ENDO",
       "floor": "F4",
-      "x": 57111,
-      "y": 33535,
+      "x": 57814,
+      "y": 33394,
       "type": "dept",
       "dept": "ENDO-4F",
       "label": "GI Endoscopy (4F)",
@@ -1239,8 +1597,8 @@
     {
       "id": "F4-DEPT-REHAB",
       "floor": "F4",
-      "x": 114716,
-      "y": 84115,
+      "x": 118931,
+      "y": 82007,
       "type": "dept",
       "dept": "REHAB-4F",
       "label": "Rehab Center (4F)",
@@ -1250,8 +1608,8 @@
     {
       "id": "F4-BED-4A1",
       "floor": "F4",
-      "x": 46574,
-      "y": 71470,
+      "x": 47978,
+      "y": 77792,
       "type": "bed",
       "ward": "4A",
       "beds": [
@@ -1265,8 +1623,8 @@
     {
       "id": "F4-BED-4A2",
       "floor": "F4",
-      "x": 64136,
-      "y": 71470,
+      "x": 64838,
+      "y": 77792,
       "type": "bed",
       "ward": "4A",
       "beds": [
@@ -1280,8 +1638,8 @@
     {
       "id": "F4-BED-4B1",
       "floor": "F4",
-      "x": 44466,
-      "y": 103785,
+      "x": 46574,
+      "y": 103784,
       "type": "bed",
       "ward": "4B",
       "beds": [
@@ -1295,8 +1653,8 @@
     {
       "id": "F4-BED-4B2",
       "floor": "F4",
-      "x": 64839,
-      "y": 103785,
+      "x": 64838,
+      "y": 103784,
       "type": "bed",
       "ward": "4B",
       "beds": [
@@ -1310,89 +1668,46 @@
     {
       "id": "F4-CHG1",
       "floor": "F4",
-      "x": 28309,
-      "y": 76387,
+      "x": 29854,
+      "y": 79829,
       "type": "charge",
       "label": "Charge Bay 4F"
     },
     {
       "id": "F4-STBY1",
       "floor": "F4",
-      "x": 74674,
-      "y": 56717,
+      "x": 77062,
+      "y": 59246,
       "type": "standby",
       "label": "Standby Bay 4F"
     },
     {
       "id": "F4-J06_F4-J07_BAY1",
       "floor": "F4",
-      "x": 49618,
-      "y": 39295,
-      "type": "bay",
-      "spinOk": true
+      "x": 45344,
+      "y": 35431,
+      "type": "bay"
     },
     {
-      "id": "F4-J06_F4-J07_BAY2",
+      "id": "F4-J05_F4-J11E_BAY1",
       "floor": "F4",
-      "x": 42124,
-      "y": 39295,
-      "type": "bay",
-      "spinOk": true
+      "x": 73936,
+      "y": 101396,
+      "type": "bay"
     },
     {
-      "id": "F4-J11_F4-J05_BAY1",
+      "id": "F4-J11E_F4-J11_BAY1",
       "floor": "F4",
-      "x": 63434,
-      "y": 99148,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F4-J11_F4-J05_BAY2",
-      "floor": "F4",
-      "x": 72566,
-      "y": 99148,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F4-J12_F4-J14_BAY1",
-      "floor": "F4",
-      "x": 113920,
-      "y": 46273,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F4-J12_F4-J14_BAY2",
-      "floor": "F4",
-      "x": 118885,
-      "y": 53252,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F4-J14_F4-J15_BAY1",
-      "floor": "F4",
-      "x": 125605,
-      "y": 67606,
-      "type": "bay",
-      "spinOk": true
-    },
-    {
-      "id": "F4-J15_F4-J16_BAY1",
-      "floor": "F4",
-      "x": 124200,
-      "y": 82359,
-      "type": "bay",
-      "spinOk": true
+      "x": 55706,
+      "y": 101396,
+      "type": "bay"
     }
   ],
   "edges": [
     {
       "id": "F1-E001",
       "a": "F1-J01",
-      "b": "F1-J02",
+      "b": "F1-J01W",
       "width": 3200,
       "oneWay": false,
       "singleLane": false,
@@ -1417,7 +1732,46 @@
     },
     {
       "id": "F1-E003",
+      "a": "F1-J01W",
+      "b": "F1-J01B",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-STREET"
+    },
+    {
+      "id": "F1-E004",
+      "a": "F1-J01B",
+      "b": "F1-J02",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-STREET"
+    },
+    {
+      "id": "F1-E005",
       "a": "F1-J03",
+      "b": "F1-J03S",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-STREET"
+    },
+    {
+      "id": "F1-E006",
+      "a": "F1-J03S",
       "b": "F1-J04",
       "width": 3200,
       "oneWay": false,
@@ -1426,11 +1780,37 @@
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F1-Z-LOBBY"
+      "cameraZone": "F1-Z-STREET"
     },
     {
-      "id": "F1-E004",
+      "id": "F1-E007",
+      "a": "F1-J03S",
+      "b": "F1-J14",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-L2"
+    },
+    {
+      "id": "F1-E008",
       "a": "F1-J04",
+      "b": "F1-J04S",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-STREET"
+    },
+    {
+      "id": "F1-E009",
+      "a": "F1-J04S",
       "b": "F1-J05",
       "width": 3200,
       "oneWay": false,
@@ -1442,8 +1822,21 @@
       "cameraZone": "F1-Z-LOBBY"
     },
     {
-      "id": "F1-E005",
-      "a": "F1-J02",
+      "id": "F1-E010",
+      "a": "F1-J01B",
+      "b": "F1-J02L",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-L1"
+    },
+    {
+      "id": "F1-E011",
+      "a": "F1-J02L",
       "b": "F1-L1",
       "width": 3200,
       "oneWay": false,
@@ -1455,8 +1848,47 @@
       "cameraZone": "F1-Z-L1"
     },
     {
-      "id": "F1-E006",
+      "id": "F1-E012",
+      "a": "F1-J12S",
+      "b": "F1-J13",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-ER"
+    },
+    {
+      "id": "F1-E013",
+      "a": "F1-J02L",
+      "b": "F1-J12S",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-L1"
+    },
+    {
+      "id": "F1-E014",
       "a": "F1-J05",
+      "b": "F1-J05L",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-L3"
+    },
+    {
+      "id": "F1-E015",
+      "a": "F1-J05L",
       "b": "F1-L3",
       "width": 3200,
       "oneWay": false,
@@ -1468,7 +1900,7 @@
       "cameraZone": "F1-Z-L3"
     },
     {
-      "id": "F1-E007",
+      "id": "F1-E016",
       "a": "F1-J14",
       "b": "F1-L2",
       "width": 3200,
@@ -1481,7 +1913,7 @@
       "cameraZone": "F1-Z-L2"
     },
     {
-      "id": "F1-E008",
+      "id": "F1-E017",
       "a": "F1-J02",
       "b": "F1-J06",
       "width": 3200,
@@ -1494,7 +1926,7 @@
       "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E009",
+      "id": "F1-E018",
       "a": "F1-J06",
       "b": "F1-J07",
       "width": 3200,
@@ -1507,8 +1939,21 @@
       "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E010",
+      "id": "F1-E019",
       "a": "F1-J07",
+      "b": "F1-J08M",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E020",
+      "a": "F1-J08M",
       "b": "F1-J08",
       "width": 3200,
       "oneWay": false,
@@ -1520,7 +1965,98 @@
       "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E011",
+      "id": "F1-E021",
+      "a": "F1-J01W",
+      "b": "F1-J07E",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E022",
+      "a": "F1-J07E",
+      "b": "F1-J07N",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E023",
+      "a": "F1-J07N",
+      "b": "F1-DEPT-DR1",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 1,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E024",
+      "a": "F1-J06",
+      "b": "F1-DEPT-CT2",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E025",
+      "a": "F1-J07",
+      "b": "F1-DEPT-CT1",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E026",
+      "a": "F1-J08M",
+      "b": "F1-DEPT-MRI1",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E027",
+      "a": "F1-J08",
+      "b": "F1-J10",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E028",
       "a": "F1-J03",
       "b": "F1-J09",
       "width": 3200,
@@ -1533,7 +2069,7 @@
       "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E012",
+      "id": "F1-E029",
       "a": "F1-J09",
       "b": "F1-J09_F1-J10_BAY1",
       "width": 2100,
@@ -1546,7 +2082,7 @@
       "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E013",
+      "id": "F1-E030",
       "a": "F1-J09_F1-J10_BAY1",
       "b": "F1-J09_F1-J10_BAY2",
       "width": 2100,
@@ -1559,7 +2095,7 @@
       "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E014",
+      "id": "F1-E031",
       "a": "F1-J09_F1-J10_BAY2",
       "b": "F1-J10",
       "width": 2100,
@@ -1572,9 +2108,35 @@
       "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E015",
-      "a": "F1-J08",
-      "b": "F1-J10",
+      "id": "F1-E032",
+      "a": "F1-J09",
+      "b": "F1-DEPT-DSA1",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E033",
+      "a": "F1-J10",
+      "b": "F1-CHG1",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E034",
+      "a": "F1-J10",
+      "b": "F1-J10M",
       "width": 3200,
       "oneWay": false,
       "singleLane": false,
@@ -1585,55 +2147,124 @@
       "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E016",
-      "a": "F1-J10",
-      "b": "F1-J10_F1-J11_BAY1",
+      "id": "F1-E035",
+      "a": "F1-J10M",
+      "b": "F1-J10R",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E036",
+      "a": "F1-J10R",
+      "b": "F1-J10B",
       "width": 2100,
       "oneWay": false,
       "singleLane": true,
       "speedLimit": 0.7,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0.2
+      "comfort": 0.2,
+      "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E017",
-      "a": "F1-J10_F1-J11_BAY1",
-      "b": "F1-J10_F1-J11_BAY2",
+      "id": "F1-E037",
+      "a": "F1-J10B",
+      "b": "F1-J10B_F1-J11R_BAY1",
       "width": 2100,
       "oneWay": false,
       "singleLane": true,
       "speedLimit": 0.7,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0.2
+      "comfort": 0.2,
+      "cameraZone": "F1-Z-RAD"
     },
     {
-      "id": "F1-E018",
-      "a": "F1-J10_F1-J11_BAY2",
+      "id": "F1-E038",
+      "a": "F1-J10B_F1-J11R_BAY1",
+      "b": "F1-J11R",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0.2,
+      "cameraZone": "F1-Z-RAD"
+    },
+    {
+      "id": "F1-E039",
+      "a": "F1-J11R",
       "b": "F1-J11",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0.2
-    },
-    {
-      "id": "F1-E019",
-      "a": "F1-J11",
-      "b": "F1-J04",
       "width": 2800,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F1-Z-LOBBY"
     },
     {
-      "id": "F1-E020",
+      "id": "F1-E040",
+      "a": "F1-J11R",
+      "b": "F1-J11E",
+      "width": 3000,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-LOBBY"
+    },
+    {
+      "id": "F1-E041",
+      "a": "F1-J11E",
+      "b": "F1-J04S",
+      "width": 3000,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-LOBBY"
+    },
+    {
+      "id": "F1-E042",
+      "a": "F1-J04",
+      "b": "F1-STBY1",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-LOBBY"
+    },
+    {
+      "id": "F1-E043",
+      "a": "F1-J05",
+      "b": "F1-DISINFECT",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-LOBBY"
+    },
+    {
+      "id": "F1-E044",
       "a": "F1-J01",
       "b": "F1-J12",
       "width": 3200,
@@ -1646,9 +2277,22 @@
       "cameraZone": "F1-Z-ER"
     },
     {
-      "id": "F1-E021",
+      "id": "F1-E045",
       "a": "F1-J12",
-      "b": "F1-J13",
+      "b": "F1-DEPT-RESUS",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-ER"
+    },
+    {
+      "id": "F1-E046",
+      "a": "F1-J12",
+      "b": "F1-J12S",
       "width": 3200,
       "oneWay": false,
       "singleLane": false,
@@ -1659,60 +2303,8 @@
       "cameraZone": "F1-Z-ER"
     },
     {
-      "id": "F1-E022",
+      "id": "F1-E047",
       "a": "F1-J13",
-      "b": "F1-L1",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F1-Z-L1"
-    },
-    {
-      "id": "F1-E023",
-      "a": "F1-J13",
-      "b": "F1-J14",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F1-Z-ER"
-    },
-    {
-      "id": "F1-E024",
-      "a": "F1-J03",
-      "b": "F1-J14",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F1-Z-LOBBY"
-    },
-    {
-      "id": "F1-E025",
-      "a": "F1-J13",
-      "b": "F1-J13_F1-J15_BAY1",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F1-Z-ER"
-    },
-    {
-      "id": "F1-E026",
-      "a": "F1-J13_F1-J15_BAY1",
       "b": "F1-J15",
       "width": 2100,
       "oneWay": false,
@@ -1724,7 +2316,7 @@
       "cameraZone": "F1-Z-ER"
     },
     {
-      "id": "F1-E027",
+      "id": "F1-E048",
       "a": "F1-J15",
       "b": "F1-J15_F1-J16_BAY1",
       "width": 2100,
@@ -1737,7 +2329,7 @@
       "cameraZone": "F1-Z-ER"
     },
     {
-      "id": "F1-E028",
+      "id": "F1-E049",
       "a": "F1-J15_F1-J16_BAY1",
       "b": "F1-J16",
       "width": 2100,
@@ -1750,21 +2342,8 @@
       "cameraZone": "F1-Z-ER"
     },
     {
-      "id": "F1-E029",
+      "id": "F1-E050",
       "a": "F1-J16",
-      "b": "F1-J16_F1-J17_BAY1",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F1-Z-ER"
-    },
-    {
-      "id": "F1-E030",
-      "a": "F1-J16_F1-J17_BAY1",
       "b": "F1-J17",
       "width": 2100,
       "oneWay": false,
@@ -1776,7 +2355,111 @@
       "cameraZone": "F1-Z-ER"
     },
     {
-      "id": "F1-E031",
+      "id": "F1-E051",
+      "a": "F1-J17",
+      "b": "F1-J17S",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-ER"
+    },
+    {
+      "id": "F1-E052",
+      "a": "F1-J17S",
+      "b": "F1-J18E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-LOBBY"
+    },
+    {
+      "id": "F1-E053",
+      "a": "F1-J18E",
+      "b": "F1-J18",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-LOBBY"
+    },
+    {
+      "id": "F1-E054",
+      "a": "F1-J18",
+      "b": "F1-J04",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-LOBBY"
+    },
+    {
+      "id": "F1-E055",
+      "a": "F1-J03",
+      "b": "F1-J03E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-L2"
+    },
+    {
+      "id": "F1-E056",
+      "a": "F1-J12S",
+      "b": "F1-J13S",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-L1"
+    },
+    {
+      "id": "F1-E057",
+      "a": "F1-J13S",
+      "b": "F1-J03E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-L2"
+    },
+    {
+      "id": "F1-E058",
+      "a": "F1-J03E",
+      "b": "F1-J14",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F1-Z-L2"
+    },
+    {
+      "id": "F1-E059",
       "a": "F1-J14",
       "b": "F1-J18",
       "width": 3200,
@@ -1789,33 +2472,7 @@
       "cameraZone": "F1-Z-LOBBY"
     },
     {
-      "id": "F1-E032",
-      "a": "F1-J17",
-      "b": "F1-J18",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F1-Z-LOBBY"
-    },
-    {
-      "id": "F1-E033",
-      "a": "F1-J04",
-      "b": "F1-J18",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F1-Z-LOBBY"
-    },
-    {
-      "id": "F1-E034",
+      "id": "F1-E060",
       "a": "F1-J18",
       "b": "F1-J19",
       "width": 3200,
@@ -1828,9 +2485,9 @@
       "cameraZone": "F1-Z-LOBBY"
     },
     {
-      "id": "F1-E035",
+      "id": "F1-E061",
       "a": "F1-J19",
-      "b": "F1-L3",
+      "b": "F1-J05L",
       "width": 3200,
       "oneWay": false,
       "singleLane": false,
@@ -1838,82 +2495,10 @@
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F1-Z-L3"
+      "cameraZone": "F1-Z-LOBBY"
     },
     {
-      "id": "F1-E036",
-      "a": "F1-J12",
-      "b": "F1-DEPT-RESUS",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F1-E037",
-      "a": "F1-J06",
-      "b": "F1-DEPT-CT2",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F1-E038",
-      "a": "F1-J07",
-      "b": "F1-DEPT-CT1",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F1-E039",
-      "a": "F1-J07",
-      "b": "F1-DEPT-DR1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 1,
-      "comfort": 0
-    },
-    {
-      "id": "F1-E040",
-      "a": "F1-J08",
-      "b": "F1-DEPT-MRI1",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F1-E041",
-      "a": "F1-J09",
-      "b": "F1-DEPT-DSA1",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F1-E042",
+      "id": "F1-E062",
       "a": "F1-J15",
       "b": "F1-BED-1A1",
       "width": 2600,
@@ -1922,10 +2507,11 @@
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F1-Z-ER"
     },
     {
-      "id": "F1-E043",
+      "id": "F1-E063",
       "a": "F1-J16",
       "b": "F1-BED-1A2",
       "width": 2600,
@@ -1934,46 +2520,11 @@
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F1-Z-ER"
     },
     {
-      "id": "F1-E044",
-      "a": "F1-J10",
-      "b": "F1-CHG1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F1-E045",
-      "a": "F1-J04",
-      "b": "F1-STBY1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F1-E046",
-      "a": "F1-J05",
-      "b": "F1-DISINFECT",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F2-E047",
+      "id": "F2-E064",
       "a": "F2-J01",
       "b": "F2-J02",
       "width": 3200,
@@ -1986,8 +2537,21 @@
       "cameraZone": "F2-Z-NORTH"
     },
     {
-      "id": "F2-E048",
+      "id": "F2-E065",
       "a": "F2-J02",
+      "b": "F2-J02S",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-STREET"
+    },
+    {
+      "id": "F2-E066",
+      "a": "F2-J02S",
       "b": "F2-J03",
       "width": 3200,
       "oneWay": false,
@@ -1999,7 +2563,7 @@
       "cameraZone": "F2-Z-STREET"
     },
     {
-      "id": "F2-E049",
+      "id": "F2-E067",
       "a": "F2-J03",
       "b": "F2-J04",
       "width": 3200,
@@ -2012,7 +2576,7 @@
       "cameraZone": "F2-Z-STREET"
     },
     {
-      "id": "F2-E050",
+      "id": "F2-E068",
       "a": "F2-J04",
       "b": "F2-J05",
       "width": 3200,
@@ -2025,8 +2589,21 @@
       "cameraZone": "F2-Z-STREET"
     },
     {
-      "id": "F2-E051",
+      "id": "F2-E069",
       "a": "F2-J02",
+      "b": "F2-J02L",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L1"
+    },
+    {
+      "id": "F2-E070",
+      "a": "F2-J02L",
       "b": "F2-L1",
       "width": 3200,
       "oneWay": false,
@@ -2038,8 +2615,21 @@
       "cameraZone": "F2-Z-L1"
     },
     {
-      "id": "F2-E052",
+      "id": "F2-E071",
       "a": "F2-J05",
+      "b": "F2-J05L",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L3"
+    },
+    {
+      "id": "F2-E072",
+      "a": "F2-J05L",
       "b": "F2-L3",
       "width": 3200,
       "oneWay": false,
@@ -2051,7 +2641,7 @@
       "cameraZone": "F2-Z-L3"
     },
     {
-      "id": "F2-E053",
+      "id": "F2-E073",
       "a": "F2-J13",
       "b": "F2-L2",
       "width": 3200,
@@ -2064,8 +2654,8 @@
       "cameraZone": "F2-Z-L2"
     },
     {
-      "id": "F2-E054",
-      "a": "F2-J02",
+      "id": "F2-E074",
+      "a": "F2-J02S",
       "b": "F2-J06",
       "width": 3200,
       "oneWay": false,
@@ -2077,7 +2667,7 @@
       "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E055",
+      "id": "F2-E075",
       "a": "F2-J06",
       "b": "F2-J06_F2-J07_BAY1",
       "width": 2100,
@@ -2090,21 +2680,8 @@
       "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E056",
+      "id": "F2-E076",
       "a": "F2-J06_F2-J07_BAY1",
-      "b": "F2-J06_F2-J07_BAY2",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WEST"
-    },
-    {
-      "id": "F2-E057",
-      "a": "F2-J06_F2-J07_BAY2",
       "b": "F2-J07",
       "width": 2100,
       "oneWay": false,
@@ -2116,7 +2693,7 @@
       "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E058",
+      "id": "F2-E077",
       "a": "F2-J07",
       "b": "F2-J08",
       "width": 3200,
@@ -2129,9 +2706,9 @@
       "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E059",
-      "a": "F2-J03",
-      "b": "F2-J08",
+      "id": "F2-E078",
+      "a": "F2-J08",
+      "b": "F2-J08R",
       "width": 3200,
       "oneWay": false,
       "singleLane": false,
@@ -2142,8 +2719,8 @@
       "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E060",
-      "a": "F2-J08",
+      "id": "F2-E079",
+      "a": "F2-J08R",
       "b": "F2-J10",
       "width": 3200,
       "oneWay": false,
@@ -2155,10 +2732,23 @@
       "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E061",
+      "id": "F2-E080",
+      "a": "F2-J03",
+      "b": "F2-J08R",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WEST"
+    },
+    {
+      "id": "F2-E081",
       "a": "F2-J04",
       "b": "F2-J09",
-      "width": 3200,
+      "width": 3000,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
@@ -2168,10 +2758,10 @@
       "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E062",
+      "id": "F2-E082",
       "a": "F2-J09",
       "b": "F2-J10",
-      "width": 3200,
+      "width": 3000,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
@@ -2181,201 +2771,20 @@
       "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E063",
-      "a": "F2-J01",
-      "b": "F2-J11",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-NORTH"
-    },
-    {
-      "id": "F2-E064",
-      "a": "F2-J11",
-      "b": "F2-J12",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E065",
-      "a": "F2-J12",
-      "b": "F2-L1",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-L1"
-    },
-    {
-      "id": "F2-E066",
-      "a": "F2-J12",
-      "b": "F2-J13",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E067",
-      "a": "F2-J03",
-      "b": "F2-J13",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-STREET"
-    },
-    {
-      "id": "F2-E068",
-      "a": "F2-J12",
-      "b": "F2-J12_F2-J14_BAY1",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E069",
-      "a": "F2-J12_F2-J14_BAY1",
-      "b": "F2-J14",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E070",
-      "a": "F2-J14",
-      "b": "F2-J14_F2-J15_BAY1",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E071",
-      "a": "F2-J14_F2-J15_BAY1",
-      "b": "F2-J15",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E072",
-      "a": "F2-J15",
-      "b": "F2-J15_F2-J16_BAY1",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E073",
-      "a": "F2-J15_F2-J16_BAY1",
-      "b": "F2-J16",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E074",
-      "a": "F2-J13",
-      "b": "F2-J17",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E075",
-      "a": "F2-J16",
-      "b": "F2-J17",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-WARD2A"
-    },
-    {
-      "id": "F2-E076",
-      "a": "F2-J17",
-      "b": "F2-L3",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F2-Z-L3"
-    },
-    {
-      "id": "F2-E077",
-      "a": "F2-J11",
-      "b": "F2-DEPT-OR",
+      "id": "F2-E083",
+      "a": "F2-J06",
+      "b": "F2-DEPT-LAB",
       "width": 2800,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F2-Z-WEST"
     },
     {
-      "id": "F2-E078",
+      "id": "F2-E084",
       "a": "F2-J09",
       "b": "F2-DEPT-DAYOR",
       "width": 2800,
@@ -2384,79 +2793,8 @@
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F2-E079",
-      "a": "F2-J06",
-      "b": "F2-DEPT-LAB",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F2-E080",
-      "a": "F2-J01",
-      "b": "F2-BED-2B1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F2-E081",
-      "a": "F2-J11",
-      "b": "F2-BED-2B2",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F2-E082",
-      "a": "F2-J14",
-      "b": "F2-BED-2A1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F2-E083",
-      "a": "F2-J15",
-      "b": "F2-BED-2A2",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F2-E084",
-      "a": "F2-J16",
-      "b": "F2-BED-2A3",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F2-Z-WEST"
     },
     {
       "id": "F2-E085",
@@ -2468,7 +2806,8 @@
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F2-Z-WEST"
     },
     {
       "id": "F2-E086",
@@ -2480,10 +2819,375 @@
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F2-Z-STREET"
     },
     {
-      "id": "F3-E087",
+      "id": "F2-E087",
+      "a": "F2-J01",
+      "b": "F2-J11N",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-NORTH"
+    },
+    {
+      "id": "F2-E088",
+      "a": "F2-J11N",
+      "b": "F2-J11",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-NORTH"
+    },
+    {
+      "id": "F2-E089",
+      "a": "F2-J11",
+      "b": "F2-J12",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L1"
+    },
+    {
+      "id": "F2-E090",
+      "a": "F2-J02L",
+      "b": "F2-J12",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L1"
+    },
+    {
+      "id": "F2-E091",
+      "a": "F2-J12",
+      "b": "F2-J12S",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L2"
+    },
+    {
+      "id": "F2-E092",
+      "a": "F2-J12S",
+      "b": "F2-J13",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L2"
+    },
+    {
+      "id": "F2-E093",
+      "a": "F2-J13",
+      "b": "F2-J13M",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L2"
+    },
+    {
+      "id": "F2-E094",
+      "a": "F2-J03",
+      "b": "F2-J13M",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-STREET"
+    },
+    {
+      "id": "F2-E095",
+      "a": "F2-J13M",
+      "b": "F2-J13S",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-STREET"
+    },
+    {
+      "id": "F2-E096",
+      "a": "F2-J13S",
+      "b": "F2-J17",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L3"
+    },
+    {
+      "id": "F2-E097",
+      "a": "F2-J05L",
+      "b": "F2-J17",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-L3"
+    },
+    {
+      "id": "F2-E098",
+      "a": "F2-J17",
+      "b": "F2-J17M",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E099",
+      "a": "F2-J17M",
+      "b": "F2-J17E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E100",
+      "a": "F2-J11N",
+      "b": "F2-BED-2B1",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-NORTH"
+    },
+    {
+      "id": "F2-E101",
+      "a": "F2-J11",
+      "b": "F2-BED-2B2",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-NORTH"
+    },
+    {
+      "id": "F2-E102",
+      "a": "F2-J12",
+      "b": "F2-J12E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E103",
+      "a": "F2-J12E",
+      "b": "F2-J11E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E104",
+      "a": "F2-J11E",
+      "b": "F2-DEPT-OR",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-NORTH"
+    },
+    {
+      "id": "F2-E105",
+      "a": "F2-J11E",
+      "b": "F2-J11E_F2-J14_BAY1",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E106",
+      "a": "F2-J11E_F2-J14_BAY1",
+      "b": "F2-J14",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E107",
+      "a": "F2-J14",
+      "b": "F2-J14B",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E108",
+      "a": "F2-J14B",
+      "b": "F2-J15",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E109",
+      "a": "F2-J15",
+      "b": "F2-J16",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E110",
+      "a": "F2-J16",
+      "b": "F2-J16S",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E111",
+      "a": "F2-J16S",
+      "b": "F2-J17E",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E112",
+      "a": "F2-J14",
+      "b": "F2-BED-2A1",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E113",
+      "a": "F2-J15",
+      "b": "F2-BED-2A2",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F2-E114",
+      "a": "F2-J16",
+      "b": "F2-BED-2A3",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F2-Z-WARD2A"
+    },
+    {
+      "id": "F3-E115",
       "a": "F3-J01",
       "b": "F3-J02",
       "width": 3200,
@@ -2496,7 +3200,7 @@
       "cameraZone": "F3-Z-STREET"
     },
     {
-      "id": "F3-E088",
+      "id": "F3-E116",
       "a": "F3-J02",
       "b": "F3-J03",
       "width": 3200,
@@ -2509,7 +3213,7 @@
       "cameraZone": "F3-Z-STREET"
     },
     {
-      "id": "F3-E089",
+      "id": "F3-E117",
       "a": "F3-J03",
       "b": "F3-J04",
       "width": 3200,
@@ -2522,8 +3226,21 @@
       "cameraZone": "F3-Z-STREET"
     },
     {
-      "id": "F3-E090",
+      "id": "F3-E118",
       "a": "F3-J04",
+      "b": "F3-J05N",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-STREET"
+    },
+    {
+      "id": "F3-E119",
+      "a": "F3-J05N",
       "b": "F3-J05",
       "width": 3200,
       "oneWay": false,
@@ -2535,8 +3252,21 @@
       "cameraZone": "F3-Z-STREET"
     },
     {
-      "id": "F3-E091",
+      "id": "F3-E120",
       "a": "F3-J02",
+      "b": "F3-J02L",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-L1"
+    },
+    {
+      "id": "F3-E121",
+      "a": "F3-J02L",
       "b": "F3-L1",
       "width": 3200,
       "oneWay": false,
@@ -2548,8 +3278,21 @@
       "cameraZone": "F3-Z-L1"
     },
     {
-      "id": "F3-E092",
-      "a": "F3-J05",
+      "id": "F3-E122",
+      "a": "F3-J05N",
+      "b": "F3-J05L",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-L3"
+    },
+    {
+      "id": "F3-E123",
+      "a": "F3-J05L",
       "b": "F3-L3",
       "width": 3200,
       "oneWay": false,
@@ -2561,8 +3304,21 @@
       "cameraZone": "F3-Z-L3"
     },
     {
-      "id": "F3-E093",
+      "id": "F3-E124",
       "a": "F3-J13",
+      "b": "F3-J13E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-L2"
+    },
+    {
+      "id": "F3-E125",
+      "a": "F3-J13E",
       "b": "F3-L2",
       "width": 3200,
       "oneWay": false,
@@ -2574,7 +3330,7 @@
       "cameraZone": "F3-Z-L2"
     },
     {
-      "id": "F3-E094",
+      "id": "F3-E126",
       "a": "F3-J02",
       "b": "F3-J06",
       "width": 3200,
@@ -2587,7 +3343,7 @@
       "cameraZone": "F3-Z-US"
     },
     {
-      "id": "F3-E095",
+      "id": "F3-E127",
       "a": "F3-J06",
       "b": "F3-J06_F3-J07_BAY1",
       "width": 2100,
@@ -2600,7 +3356,7 @@
       "cameraZone": "F3-Z-US"
     },
     {
-      "id": "F3-E096",
+      "id": "F3-E128",
       "a": "F3-J06_F3-J07_BAY1",
       "b": "F3-J06_F3-J07_BAY2",
       "width": 2100,
@@ -2613,7 +3369,7 @@
       "cameraZone": "F3-Z-US"
     },
     {
-      "id": "F3-E097",
+      "id": "F3-E129",
       "a": "F3-J06_F3-J07_BAY2",
       "b": "F3-J07",
       "width": 2100,
@@ -2626,7 +3382,7 @@
       "cameraZone": "F3-Z-US"
     },
     {
-      "id": "F3-E098",
+      "id": "F3-E130",
       "a": "F3-J07",
       "b": "F3-J08",
       "width": 3200,
@@ -2639,8 +3395,34 @@
       "cameraZone": "F3-Z-US"
     },
     {
-      "id": "F3-E099",
+      "id": "F3-E131",
       "a": "F3-J08",
+      "b": "F3-J08R",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-STREET"
+    },
+    {
+      "id": "F3-E132",
+      "a": "F3-J08R",
+      "b": "F3-J10R",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-STREET"
+    },
+    {
+      "id": "F3-E133",
+      "a": "F3-J10R",
       "b": "F3-J10",
       "width": 3200,
       "oneWay": false,
@@ -2649,10 +3431,23 @@
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F3-Z-US"
+      "cameraZone": "F3-Z-STREET"
     },
     {
-      "id": "F3-E100",
+      "id": "F3-E134",
+      "a": "F3-J03",
+      "b": "F3-J08R",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-STREET"
+    },
+    {
+      "id": "F3-E135",
       "a": "F3-J04",
       "b": "F3-J09",
       "width": 3200,
@@ -2662,13 +3457,78 @@
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F3-Z-US"
+      "cameraZone": "F3-Z-STREET"
     },
     {
-      "id": "F3-E101",
+      "id": "F3-E136",
       "a": "F3-J09",
-      "b": "F3-J10",
+      "b": "F3-J10R",
       "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-STREET"
+    },
+    {
+      "id": "F3-E137",
+      "a": "F3-J05",
+      "b": "F3-J05_F3-J11E_BAY1",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3A"
+    },
+    {
+      "id": "F3-E138",
+      "a": "F3-J05_F3-J11E_BAY1",
+      "b": "F3-J11E",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3A"
+    },
+    {
+      "id": "F3-E139",
+      "a": "F3-J11E",
+      "b": "F3-J11E_F3-J11_BAY1",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3A"
+    },
+    {
+      "id": "F3-E140",
+      "a": "F3-J11E_F3-J11_BAY1",
+      "b": "F3-J11",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3A"
+    },
+    {
+      "id": "F3-E141",
+      "a": "F3-J06",
+      "b": "F3-DEPT-US",
+      "width": 2800,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
@@ -2678,49 +3538,36 @@
       "cameraZone": "F3-Z-US"
     },
     {
-      "id": "F3-E102",
+      "id": "F3-E142",
+      "a": "F3-J08",
+      "b": "F3-DEPT-OR",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-US"
+    },
+    {
+      "id": "F3-E143",
+      "a": "F3-J09",
+      "b": "F3-DEPT-FUNC",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-STREET"
+    },
+    {
+      "id": "F3-E144",
       "a": "F3-J11",
-      "b": "F3-J11_F3-J05_BAY1",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F3-Z-WARD3A"
-    },
-    {
-      "id": "F3-E103",
-      "a": "F3-J11_F3-J05_BAY1",
-      "b": "F3-J11_F3-J05_BAY2",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F3-Z-WARD3A"
-    },
-    {
-      "id": "F3-E104",
-      "a": "F3-J11_F3-J05_BAY2",
-      "b": "F3-J05",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F3-Z-WARD3A"
-    },
-    {
-      "id": "F3-E105",
-      "a": "F3-J10",
-      "b": "F3-J11",
-      "width": 3200,
+      "b": "F3-BED-3A1",
+      "width": 2600,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
@@ -2730,8 +3577,47 @@
       "cameraZone": "F3-Z-WARD3A"
     },
     {
-      "id": "F3-E106",
-      "a": "F3-L1",
+      "id": "F3-E145",
+      "a": "F3-J11E",
+      "b": "F3-BED-3A2",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3A"
+    },
+    {
+      "id": "F3-E146",
+      "a": "F3-J10",
+      "b": "F3-CHG1",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-STREET"
+    },
+    {
+      "id": "F3-E147",
+      "a": "F3-J03",
+      "b": "F3-STBY1",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-STREET"
+    },
+    {
+      "id": "F3-E148",
+      "a": "F3-J02L",
       "b": "F3-J12",
       "width": 3200,
       "oneWay": false,
@@ -2743,7 +3629,7 @@
       "cameraZone": "F3-Z-L1"
     },
     {
-      "id": "F3-E107",
+      "id": "F3-E149",
       "a": "F3-J12",
       "b": "F3-J13",
       "width": 3200,
@@ -2753,10 +3639,10 @@
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F3-Z-WARD3B"
+      "cameraZone": "F3-Z-L2"
     },
     {
-      "id": "F3-E108",
+      "id": "F3-E150",
       "a": "F3-J03",
       "b": "F3-J13",
       "width": 3200,
@@ -2769,9 +3655,74 @@
       "cameraZone": "F3-Z-STREET"
     },
     {
-      "id": "F3-E109",
+      "id": "F3-E151",
+      "a": "F3-J13",
+      "b": "F3-J13S",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-L2"
+    },
+    {
+      "id": "F3-E152",
+      "a": "F3-J13S",
+      "b": "F3-J17N",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-L3"
+    },
+    {
+      "id": "F3-E153",
+      "a": "F3-J05L",
+      "b": "F3-J17N",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-L3"
+    },
+    {
+      "id": "F3-E154",
+      "a": "F3-J17N",
+      "b": "F3-J17",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-L3"
+    },
+    {
+      "id": "F3-E155",
       "a": "F3-J12",
-      "b": "F3-J12_F3-J14_BAY1",
+      "b": "F3-J12N",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3B"
+    },
+    {
+      "id": "F3-E156",
+      "a": "F3-J12N",
+      "b": "F3-J12E",
       "width": 2100,
       "oneWay": false,
       "singleLane": true,
@@ -2782,9 +3733,9 @@
       "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E110",
-      "a": "F3-J12_F3-J14_BAY1",
-      "b": "F3-J12_F3-J14_BAY2",
+      "id": "F3-E157",
+      "a": "F3-J12E",
+      "b": "F3-J12M",
       "width": 2100,
       "oneWay": false,
       "singleLane": true,
@@ -2795,8 +3746,8 @@
       "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E111",
-      "a": "F3-J12_F3-J14_BAY2",
+      "id": "F3-E158",
+      "a": "F3-J12M",
       "b": "F3-J14",
       "width": 2100,
       "oneWay": false,
@@ -2808,7 +3759,7 @@
       "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E112",
+      "id": "F3-E159",
       "a": "F3-J14",
       "b": "F3-J14_F3-J15_BAY1",
       "width": 2100,
@@ -2821,7 +3772,7 @@
       "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E113",
+      "id": "F3-E160",
       "a": "F3-J14_F3-J15_BAY1",
       "b": "F3-J15",
       "width": 2100,
@@ -2834,7 +3785,7 @@
       "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E114",
+      "id": "F3-E161",
       "a": "F3-J15",
       "b": "F3-J15_F3-J16_BAY1",
       "width": 2100,
@@ -2847,7 +3798,7 @@
       "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E115",
+      "id": "F3-E162",
       "a": "F3-J15_F3-J16_BAY1",
       "b": "F3-J16",
       "width": 2100,
@@ -2860,21 +3811,47 @@
       "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E116",
-      "a": "F3-J13",
-      "b": "F3-J17",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F3-Z-WARD3B"
-    },
-    {
-      "id": "F3-E117",
+      "id": "F3-E163",
       "a": "F3-J16",
+      "b": "F3-J16M",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3B"
+    },
+    {
+      "id": "F3-E164",
+      "a": "F3-J16M",
+      "b": "F3-J16S",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3B"
+    },
+    {
+      "id": "F3-E165",
+      "a": "F3-J16S",
+      "b": "F3-J17E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3B"
+    },
+    {
+      "id": "F3-E166",
+      "a": "F3-J17E",
       "b": "F3-J17",
       "width": 3200,
       "oneWay": false,
@@ -2886,80 +3863,7 @@
       "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E118",
-      "a": "F3-J17",
-      "b": "F3-L3",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F3-Z-L3"
-    },
-    {
-      "id": "F3-E119",
-      "a": "F3-J06",
-      "b": "F3-DEPT-US",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F3-E120",
-      "a": "F3-J08",
-      "b": "F3-DEPT-OR",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F3-E121",
-      "a": "F3-J09",
-      "b": "F3-DEPT-FUNC",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F3-E122",
-      "a": "F3-J11",
-      "b": "F3-BED-3A1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F3-E123",
-      "a": "F3-J11",
-      "b": "F3-BED-3A2",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F3-E124",
+      "id": "F3-E167",
       "a": "F3-J14",
       "b": "F3-BED-3B1",
       "width": 2600,
@@ -2968,10 +3872,11 @@
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E125",
+      "id": "F3-E168",
       "a": "F3-J15",
       "b": "F3-BED-3B2",
       "width": 2600,
@@ -2980,34 +3885,11 @@
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F3-Z-WARD3B"
     },
     {
-      "id": "F3-E126",
-      "a": "F3-J10",
-      "b": "F3-CHG1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F3-E127",
-      "a": "F3-J03",
-      "b": "F3-STBY1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F4-E128",
+      "id": "F4-E169",
       "a": "F4-J01",
       "b": "F4-J02",
       "width": 3200,
@@ -3020,7 +3902,7 @@
       "cameraZone": "F4-Z-STREET"
     },
     {
-      "id": "F4-E129",
+      "id": "F4-E170",
       "a": "F4-J02",
       "b": "F4-J03",
       "width": 3200,
@@ -3033,7 +3915,7 @@
       "cameraZone": "F4-Z-STREET"
     },
     {
-      "id": "F4-E130",
+      "id": "F4-E171",
       "a": "F4-J03",
       "b": "F4-J04",
       "width": 3200,
@@ -3046,8 +3928,21 @@
       "cameraZone": "F4-Z-STREET"
     },
     {
-      "id": "F4-E131",
+      "id": "F4-E172",
       "a": "F4-J04",
+      "b": "F4-J05N",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-STREET"
+    },
+    {
+      "id": "F4-E173",
+      "a": "F4-J05N",
       "b": "F4-J05",
       "width": 3200,
       "oneWay": false,
@@ -3059,8 +3954,21 @@
       "cameraZone": "F4-Z-STREET"
     },
     {
-      "id": "F4-E132",
+      "id": "F4-E174",
       "a": "F4-J02",
+      "b": "F4-J02L",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-L1"
+    },
+    {
+      "id": "F4-E175",
+      "a": "F4-J02L",
       "b": "F4-L1",
       "width": 3200,
       "oneWay": false,
@@ -3072,8 +3980,21 @@
       "cameraZone": "F4-Z-L1"
     },
     {
-      "id": "F4-E133",
-      "a": "F4-J05",
+      "id": "F4-E176",
+      "a": "F4-J05N",
+      "b": "F4-J05L",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-L3"
+    },
+    {
+      "id": "F4-E177",
+      "a": "F4-J05L",
       "b": "F4-L3",
       "width": 3200,
       "oneWay": false,
@@ -3085,8 +4006,21 @@
       "cameraZone": "F4-Z-L3"
     },
     {
-      "id": "F4-E134",
+      "id": "F4-E178",
       "a": "F4-J13",
+      "b": "F4-J13E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-L2"
+    },
+    {
+      "id": "F4-E179",
+      "a": "F4-J13E",
       "b": "F4-L2",
       "width": 3200,
       "oneWay": false,
@@ -3098,7 +4032,7 @@
       "cameraZone": "F4-Z-L2"
     },
     {
-      "id": "F4-E135",
+      "id": "F4-E180",
       "a": "F4-J02",
       "b": "F4-J06",
       "width": 3200,
@@ -3111,7 +4045,7 @@
       "cameraZone": "F4-Z-ENDO"
     },
     {
-      "id": "F4-E136",
+      "id": "F4-E181",
       "a": "F4-J06",
       "b": "F4-J06_F4-J07_BAY1",
       "width": 2100,
@@ -3124,21 +4058,8 @@
       "cameraZone": "F4-Z-ENDO"
     },
     {
-      "id": "F4-E137",
+      "id": "F4-E182",
       "a": "F4-J06_F4-J07_BAY1",
-      "b": "F4-J06_F4-J07_BAY2",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F4-Z-ENDO"
-    },
-    {
-      "id": "F4-E138",
-      "a": "F4-J06_F4-J07_BAY2",
       "b": "F4-J07",
       "width": 2100,
       "oneWay": false,
@@ -3150,7 +4071,7 @@
       "cameraZone": "F4-Z-ENDO"
     },
     {
-      "id": "F4-E139",
+      "id": "F4-E183",
       "a": "F4-J07",
       "b": "F4-J08",
       "width": 3200,
@@ -3163,8 +4084,34 @@
       "cameraZone": "F4-Z-ENDO"
     },
     {
-      "id": "F4-E140",
+      "id": "F4-E184",
       "a": "F4-J08",
+      "b": "F4-J08R",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4A"
+    },
+    {
+      "id": "F4-E185",
+      "a": "F4-J08R",
+      "b": "F4-J10R",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4A"
+    },
+    {
+      "id": "F4-E186",
+      "a": "F4-J10R",
       "b": "F4-J10",
       "width": 3200,
       "oneWay": false,
@@ -3173,11 +4120,24 @@
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F4-Z-ENDO"
+      "cameraZone": "F4-Z-WARD4A"
     },
     {
-      "id": "F4-E141",
+      "id": "F4-E187",
       "a": "F4-J04",
+      "b": "F4-J09E",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4A"
+    },
+    {
+      "id": "F4-E188",
+      "a": "F4-J09E",
       "b": "F4-J09",
       "width": 3200,
       "oneWay": false,
@@ -3189,9 +4149,9 @@
       "cameraZone": "F4-Z-WARD4A"
     },
     {
-      "id": "F4-E142",
+      "id": "F4-E189",
       "a": "F4-J09",
-      "b": "F4-J10",
+      "b": "F4-J10R",
       "width": 3200,
       "oneWay": false,
       "singleLane": false,
@@ -3202,10 +4162,101 @@
       "cameraZone": "F4-Z-WARD4A"
     },
     {
-      "id": "F4-E143",
-      "a": "F4-J10",
+      "id": "F4-E190",
+      "a": "F4-J05",
+      "b": "F4-J05_F4-J11E_BAY1",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4B"
+    },
+    {
+      "id": "F4-E191",
+      "a": "F4-J05_F4-J11E_BAY1",
+      "b": "F4-J11E",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4B"
+    },
+    {
+      "id": "F4-E192",
+      "a": "F4-J11E",
+      "b": "F4-J11E_F4-J11_BAY1",
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4B"
+    },
+    {
+      "id": "F4-E193",
+      "a": "F4-J11E_F4-J11_BAY1",
       "b": "F4-J11",
-      "width": 3200,
+      "width": 2100,
+      "oneWay": false,
+      "singleLane": true,
+      "speedLimit": 0.7,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4B"
+    },
+    {
+      "id": "F4-E194",
+      "a": "F4-J06",
+      "b": "F4-DEPT-ENDO",
+      "width": 2800,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-ENDO"
+    },
+    {
+      "id": "F4-E195",
+      "a": "F4-J09",
+      "b": "F4-BED-4A1",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4A"
+    },
+    {
+      "id": "F4-E196",
+      "a": "F4-J09E",
+      "b": "F4-BED-4A2",
+      "width": 2600,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-WARD4A"
+    },
+    {
+      "id": "F4-E197",
+      "a": "F4-J11",
+      "b": "F4-BED-4B1",
+      "width": 2600,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
@@ -3215,47 +4266,47 @@
       "cameraZone": "F4-Z-WARD4B"
     },
     {
-      "id": "F4-E144",
-      "a": "F4-J11",
-      "b": "F4-J11_F4-J05_BAY1",
-      "width": 2100,
+      "id": "F4-E198",
+      "a": "F4-J11E",
+      "b": "F4-BED-4B2",
+      "width": 2600,
       "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
+      "singleLane": false,
+      "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
       "cameraZone": "F4-Z-WARD4B"
     },
     {
-      "id": "F4-E145",
-      "a": "F4-J11_F4-J05_BAY1",
-      "b": "F4-J11_F4-J05_BAY2",
-      "width": 2100,
+      "id": "F4-E199",
+      "a": "F4-J10",
+      "b": "F4-CHG1",
+      "width": 2600,
       "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
+      "singleLane": false,
+      "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F4-Z-WARD4B"
+      "cameraZone": "F4-Z-WARD4A"
     },
     {
-      "id": "F4-E146",
-      "a": "F4-J11_F4-J05_BAY2",
-      "b": "F4-J05",
-      "width": 2100,
+      "id": "F4-E200",
+      "a": "F4-J03",
+      "b": "F4-STBY1",
+      "width": 2600,
       "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
+      "singleLane": false,
+      "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F4-Z-WARD4B"
+      "cameraZone": "F4-Z-STREET"
     },
     {
-      "id": "F4-E147",
-      "a": "F4-L1",
+      "id": "F4-E201",
+      "a": "F4-J02L",
       "b": "F4-J12",
       "width": 3200,
       "oneWay": false,
@@ -3267,7 +4318,7 @@
       "cameraZone": "F4-Z-L1"
     },
     {
-      "id": "F4-E148",
+      "id": "F4-E202",
       "a": "F4-J12",
       "b": "F4-J13",
       "width": 3200,
@@ -3277,10 +4328,10 @@
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
-      "cameraZone": "F4-Z-EAST"
+      "cameraZone": "F4-Z-L2"
     },
     {
-      "id": "F4-E149",
+      "id": "F4-E203",
       "a": "F4-J03",
       "b": "F4-J13",
       "width": 3200,
@@ -3293,60 +4344,86 @@
       "cameraZone": "F4-Z-STREET"
     },
     {
-      "id": "F4-E150",
-      "a": "F4-J12",
-      "b": "F4-J12_F4-J14_BAY1",
-      "width": 2100,
+      "id": "F4-E204",
+      "a": "F4-J13",
+      "b": "F4-J13S",
+      "width": 3200,
       "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-L2"
+    },
+    {
+      "id": "F4-E205",
+      "a": "F4-J13S",
+      "b": "F4-J17N",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-L3"
+    },
+    {
+      "id": "F4-E206",
+      "a": "F4-J05L",
+      "b": "F4-J17N",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-L3"
+    },
+    {
+      "id": "F4-E207",
+      "a": "F4-J17N",
+      "b": "F4-J17",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
+      "slopeDeg": 0,
+      "threshold": 0,
+      "comfort": 0,
+      "cameraZone": "F4-Z-L3"
+    },
+    {
+      "id": "F4-E208",
+      "a": "F4-J13E",
+      "b": "F4-J13R",
+      "width": 3200,
+      "oneWay": false,
+      "singleLane": false,
+      "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
       "cameraZone": "F4-Z-EAST"
     },
     {
-      "id": "F4-E151",
-      "a": "F4-J12_F4-J14_BAY1",
-      "b": "F4-J12_F4-J14_BAY2",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F4-Z-EAST"
-    },
-    {
-      "id": "F4-E152",
-      "a": "F4-J12_F4-J14_BAY2",
+      "id": "F4-E209",
+      "a": "F4-J13R",
       "b": "F4-J14",
-      "width": 2100,
+      "width": 3200,
       "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
+      "singleLane": false,
+      "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
       "comfort": 0,
       "cameraZone": "F4-Z-EAST"
     },
     {
-      "id": "F4-E153",
+      "id": "F4-E210",
       "a": "F4-J14",
-      "b": "F4-J14_F4-J15_BAY1",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F4-Z-EAST"
-    },
-    {
-      "id": "F4-E154",
-      "a": "F4-J14_F4-J15_BAY1",
       "b": "F4-J15",
       "width": 2100,
       "oneWay": false,
@@ -3358,21 +4435,8 @@
       "cameraZone": "F4-Z-EAST"
     },
     {
-      "id": "F4-E155",
+      "id": "F4-E211",
       "a": "F4-J15",
-      "b": "F4-J15_F4-J16_BAY1",
-      "width": 2100,
-      "oneWay": false,
-      "singleLane": true,
-      "speedLimit": 0.7,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F4-Z-EAST"
-    },
-    {
-      "id": "F4-E156",
-      "a": "F4-J15_F4-J16_BAY1",
       "b": "F4-J16",
       "width": 2100,
       "oneWay": false,
@@ -3384,58 +4448,7 @@
       "cameraZone": "F4-Z-EAST"
     },
     {
-      "id": "F4-E157",
-      "a": "F4-J13",
-      "b": "F4-J17",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F4-Z-EAST"
-    },
-    {
-      "id": "F4-E158",
-      "a": "F4-J16",
-      "b": "F4-J17",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F4-Z-EAST"
-    },
-    {
-      "id": "F4-E159",
-      "a": "F4-J17",
-      "b": "F4-L3",
-      "width": 3200,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0,
-      "cameraZone": "F4-Z-L3"
-    },
-    {
-      "id": "F4-E160",
-      "a": "F4-J06",
-      "b": "F4-DEPT-ENDO",
-      "width": 2800,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F4-E161",
+      "id": "F4-E212",
       "a": "F4-J16",
       "b": "F4-DEPT-REHAB",
       "width": 2800,
@@ -3444,79 +4457,60 @@
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F4-Z-EAST"
     },
     {
-      "id": "F4-E162",
-      "a": "F4-J09",
-      "b": "F4-BED-4A1",
-      "width": 2600,
+      "id": "F4-E213",
+      "a": "F4-J16",
+      "b": "F4-J16S",
+      "width": 2800,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F4-Z-EAST"
     },
     {
-      "id": "F4-E163",
-      "a": "F4-J09",
-      "b": "F4-BED-4A2",
-      "width": 2600,
+      "id": "F4-E214",
+      "a": "F4-J16S",
+      "b": "F4-J16M",
+      "width": 2800,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F4-Z-EAST"
     },
     {
-      "id": "F4-E164",
-      "a": "F4-J11",
-      "b": "F4-BED-4B1",
-      "width": 2600,
+      "id": "F4-E215",
+      "a": "F4-J16M",
+      "b": "F4-J16B",
+      "width": 2800,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F4-Z-EAST"
     },
     {
-      "id": "F4-E165",
-      "a": "F4-J11",
-      "b": "F4-BED-4B2",
-      "width": 2600,
+      "id": "F4-E216",
+      "a": "F4-J16B",
+      "b": "F4-J17",
+      "width": 3200,
       "oneWay": false,
       "singleLane": false,
       "speedLimit": 1,
       "slopeDeg": 0,
       "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F4-E166",
-      "a": "F4-J10",
-      "b": "F4-CHG1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
-    },
-    {
-      "id": "F4-E167",
-      "a": "F4-J03",
-      "b": "F4-STBY1",
-      "width": 2600,
-      "oneWay": false,
-      "singleLane": false,
-      "speedLimit": 1,
-      "slopeDeg": 0,
-      "threshold": 0,
-      "comfort": 0
+      "comfort": 0,
+      "cameraZone": "F4-Z-EAST"
     }
   ],
   "elevators": [
