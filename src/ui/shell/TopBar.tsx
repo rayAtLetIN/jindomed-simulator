@@ -322,7 +322,7 @@ export const TopBar: React.FC = () => {
               <div className="my-1 border-t border-jm-border" />
               <button
                 onClick={() => {
-                  window.open('./learn/', '_blank', 'noopener');
+                  window.open('./learn/index.html', '_blank', 'noopener');
                   setOpenMenu(null);
                 }}
                 className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
@@ -332,7 +332,7 @@ export const TopBar: React.FC = () => {
               </button>
               <button
                 onClick={() => {
-                  window.open('./lab/', '_blank', 'noopener');
+                  window.open('./lab/index.html', '_blank', 'noopener');
                   setOpenMenu(null);
                 }}
                 className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
