@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JindoCloud 智能病床運送調度模擬器 · 操作手冊 v1.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0a1222);
+  --ink: light-dark(#0c1b33, #e8eef7);
+  --mute: light-dark(#56627a, #9fb0c8);
+  --rule: light-dark(#dce3ec, #22324a);
+  --teal: light-dark(#1f6fd0, #5aa2ef);
+  --navy: light-dark(#05306f, #0c2b5e);
+  --navy-ink: light-dark(#05306f, #9ec5ff);
+  --tint: light-dark(#e9f1fb, #0f1f38);
+  --gold: light-dark(#c27a12, #f0b44c);
+  --card: light-dark(#f4f7fb, #111c2e);
+  --code: light-dark(#f0f4fa, #0f1a2c);
+  --ok: light-dark(#0e7a4d, #3dd68c);
+  --ok-bg: light-dark(#ecfdf5, #0a291c);
+  --warn: light-dark(#b45309, #f59e0b);
+  --warn-bg: light-dark(#fffbeb, #2a1d06);
+  --danger: light-dark(#c81e1e, #f87171);
+  --danger-bg: light-dark(#fef2f2, #2b0f13);
+}
+
+html[data-lang="zh-TW"] .l-cn, html[data-lang="zh-TW"] .l-en { display: none !important; }
+html[data-lang="zh-CN"] .l-tw, html[data-lang="zh-CN"] .l-en { display: none !important; }
+html[data-lang="en"] .l-tw, html[data-lang="en"] .l-cn { display: none !important; }
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 76px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.72 Inter, "Noto Sans TC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+}
+html[data-lang="zh-CN"] body {
+  font-family: Inter, "Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+}
+
+a { color: var(--teal); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Sticky Top Header */
+header.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: light-dark(rgba(255,255,255,.94), rgba(10,18,34,.94));
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+}
+header.topbar .in {
+  max-width: 1360px;
+  margin: 0 auto;
+  min-height: 60px;
+  padding: 8px max(3vw, 14px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-end: auto;
+  text-decoration: none;
+  color: var(--navy-ink);
+}
+.brand:hover { text-decoration: none; }
+.brand img {
+  height: 32px;
+  width: auto;
+  background: #fff;
+  padding: 3px 6px;
+  border-radius: 7px;
+  border: 1px solid #dce3ec;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.brand-title {
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.brand-sub {
+  font-size: 12px;
+  color: var(--mute);
+  font-weight: 600;
+}
+.badge-ver {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--teal);
+  border: 1px solid light-dark(#c5dcf7, #1e3c68);
+  margin-inline-start: 6px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.langs {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--card);
+}
+.langs button {
+  min-height: 36px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.langs button[aria-pressed="true"] {
+  background: var(--navy);
+  color: #fff;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--teal); text-decoration: none; }
+.btn-primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.btn-primary:hover { opacity: 0.92; border-color: var(--teal); }
+#menuBtn { display: none; min-height: 38px; padding: 0 12px; }
+
+/* Page Layout */
+.layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 36px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 max(3vw, 14px);
+}
+
+/* Sticky TOC Sidebar */
+nav.toc {
+  position: sticky;
+  top: 74px;
+  align-self: start;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  padding: 22px 0 28px;
+}
+nav.toc .toc-head {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mute);
+  margin: 0 0 10px 10px;
+}
+nav.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+nav.toc a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.38;
+  font-weight: 500;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+nav.toc a:hover { background: var(--card); text-decoration: none; }
+nav.toc a[aria-current="page"] {
+  background: var(--tint);
+  color: var(--teal);
+  font-weight: 700;
+  border-left-color: var(--teal);
+}
+nav.toc .ch-num {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--mute);
+  flex-shrink: 0;
+}
+nav.toc a[aria-current="page"] .ch-num { color: var(--teal); }
+.toc-links {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  gap: 6px;
+}
+.toc-links a {
+  font-size: 13px;
+  color: var(--mute);
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--card);
+}
+.toc-links a:hover { color: var(--teal); border-color: var(--teal); }
+
+/* Main Document */
+main {
+  padding: 28px 0 64px;
+  max-width: 880px;
+}
+
+.hero {
+  background: linear-gradient(135deg, var(--tint) 0%, var(--card) 100%);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  padding: 24px 26px;
+  margin-bottom: 28px;
+}
+.hero .eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 6px;
+}
+.hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 3.2vw, 34px);
+  line-height: 1.2;
+  color: var(--navy-ink);
+}
+.hero p {
+  margin: 0 0 14px;
+  color: var(--mute);
+  font-size: 15.5px;
+}
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+section.chapter {
+  padding-top: 12px;
+  margin-bottom: 42px;
+  border-top: 1px solid var(--rule);
+}
+section.chapter:first-of-type { border-top: 0; padding-top: 0; }
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(21px, 2.4vw, 26px);
+  line-height: 1.25;
+  margin: 18px 0 12px;
+  color: var(--navy-ink);
+}
+.sec-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+h3 {
+  font-size: 18px;
+  line-height: 1.35;
+  margin: 24px 0 8px;
+  color: var(--teal);
+}
+p, li { max-width: 76ch; }
+ul, ol { padding-inline-start: 22px; }
+li { margin-bottom: 5px; }
+
+code {
+  font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--code);
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+}
+kbd {
+  display: inline-block;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  box-shadow: 0 1px 0 var(--rule);
+  color: var(--ink);
+}
+
+/* Cards & Callouts */
+.callout {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border-inline-start: 4px solid var(--teal);
+  background: var(--tint);
+  font-size: 15px;
+}
+.callout.tip { border-inline-start-color: var(--ok); background: var(--ok-bg); }
+.callout.warn { border-inline-start-color: var(--warn); background: var(--warn-bg); }
+.callout.danger { border-inline-start-color: var(--danger); background: var(--danger-bg); }
+.callout strong.c-title { display: block; margin-bottom: 4px; font-size: 14px; letter-spacing: 0.02em; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.card h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--navy-ink);
+}
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+
+/* Tables */
+.tw { overflow-x: auto; margin: 14px 0; border-radius: 10px; border: 1px solid var(--rule); }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.5; }
+th, td { border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); padding: 8px 11px; text-align: start; vertical-align: top; }
+th:last-child, td:last-child { border-right: 0; }
+tr:last-child td { border-bottom: 0; }
+th { background: var(--card); font-weight: 700; color: var(--navy-ink); white-space: nowrap; }
+
+.yes { color: var(--ok); font-weight: 800; }
+.no { color: var(--mute); font-weight: 600; }
+
+/* State Flow Strip */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.flow span.st {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 700;
+  font-size: 12px;
+}
+.flow span.st.hi { background: var(--tint); border-color: var(--teal); color: var(--teal); }
+.flow span.arr { color: var(--mute); font-weight: 700; }
+
+/* Quickstart numbered steps */
+.steps {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+.step-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+.step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+/* Print-only cover header */
+.print-banner { display: none; }
+
+footer.page-foot {
+  border-top: 1px solid var(--rule);
+  padding: 18px max(3vw, 14px);
+  color: var(--mute);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+@media (max-width: 920px) {
+  .layout { grid-template-columns: 1fr; gap: 0; }
+  #menuBtn { display: inline-flex; align-items: center; }
+  nav.toc {
+    display: none;
+    position: static;
+    max-height: none;
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 0 18px;
+  }
+  nav.toc.open { display: block; }
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+/* Print / Save PDF Styling */
+@page {
+  size: A4;
+  margin: 15mm 14mm;
+}
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #0c1b33;
+    --mute: #475569;
+    --rule: #cbd5e1;
+    --teal: #1d5fb8;
+    --navy: #05306f;
+    --navy-ink: #05306f;
+    --tint: #eff6ff;
+    --card: #f8fafc;
+    --code: #f1f5f9;
+    --ok: #047857;
+    --ok-bg: #ecfdf5;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0c1b33 !important;
+    font-size: 10.5pt;
+    line-height: 1.55;
+  }
+  header.topbar,
+  nav.toc,
+  #menuBtn,
+  .no-print {
+    display: none !important;
+  }
+  .layout {
+    display: block !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .print-banner {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid #05306f;
+  }
+  .print-banner .pb-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .print-banner img { height: 34px; width: auto; }
+  .print-banner h1 { margin: 0; font-size: 16pt; color: #05306f; }
+  .print-banner .pb-sub { font-size: 9.5pt; color: #475569; }
+  .print-banner .pb-right { text-align: right; font-size: 9pt; color: #475569; }
+  .hero { padding: 14px 16px; margin-bottom: 16px; break-inside: avoid; }
+  section.chapter { margin-bottom: 22px; break-inside: auto; }
+  h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+  .tw, table, .callout, .card, .step-item, .flow { break-inside: avoid; page-break-inside: avoid; }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  a { color: #05306f !important; text-decoration: none; }
+  footer.page-foot { margin-top: 16px; font-size: 9pt; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="in">
+    <button id="menuBtn" type="button" aria-expanded="false" aria-controls="toc">
+      <span>☰</span>
+      <span class="l-tw">目錄</span>
+      <span class="l-cn">目录</span>
+      <span class="l-en">Menu</span>
+    </button>
+
+    <a class="brand" href="#top">
+      <img src="../logo-jindomed.png" alt="JindoMed">
+      <span class="brand-text">
+        <span class="brand-title">
+          <span class="l-tw">JindoCloud 模擬器操作手冊</span>
+          <span class="l-cn">JindoCloud 模拟器操作手册</span>
+          <span class="l-en">JindoCloud Simulator User Manual</span>
+          <span class="badge-ver">v1.1</span>
+        </span>
+        <span class="brand-sub">
+          <span class="l-tw">JindoMed 智能病床運送調度系統 · 學生與教學參考</span>
+          <span class="l-cn">JindoMed 智能病床运送调度系统 · 学生与教学参考</span>
+          <span class="l-en">JindoMed Smart Bed Transport System · Student &amp; Lab Guide</span>
+        </span>
+      </span>
+    </a>
+
+    <div class="header-actions">
+      <div class="langs" role="group" aria-label="Language">
+        <button type="button" data-l="zh-TW" aria-pressed="true">繁體</button>
+        <button type="button" data-l="zh-CN" aria-pressed="false">简体</button>
+        <button type="button" data-l="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="printBtn">
+        <span>🖨</span>
+        <span class="l-tw">列印 / 另存 PDF</span>
+        <span class="l-cn">打印 / 另存 PDF</span>
+        <span class="l-en">Print / Save PDF</span>
+      </button>
+      <a class="btn" href="../">
+        <span>←</span>
+        <span class="l-tw">返回模擬器</span>
+        <span class="l-cn">返回模拟器</span>
+        <span class="l-en">Back to Simulator</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="layout" id="top">
+  <nav class="toc" id="toc" aria-label="Table of Contents">
+    <div class="toc-head">
+      <span class="l-tw">章節目錄</span>
+      <span class="l-cn">章节目录</span>
+      <span class="l-en">Contents</span>
+    </div>
+    <ol>
+      <li><a href="#ch1"><span class="ch-num">01</span><span class="l-tw">快速上手與介面總覽</span><span class="l-cn">快速上手与界面总览</span><span class="l-en">Quick Start &amp; UI Overview</span></a></li>
+      <li><a href="#ch2"><span class="ch-num">02</span><span class="l-tw">內建情境與調度模式</span><span class="l-cn">内置情境与调度模式</span><span class="l-en">Scenarios &amp; Dispatch Modes</span></a></li>
+      <li><a href="#ch3"><span class="ch-num">03</span><span class="l-tw">病區護理端與派單流程</span><span class="l-cn">病区护理端与派单流程</span><span class="l-en">Nurse App &amp; Order Flow</span></a></li>
+      <li><a href="#ch4"><span class="ch-num">04</span><span class="l-tw">3D 醫院地圖操作指南</span><span class="l-cn">3D 医院地图操作指南</span><span class="l-en">3D Map &amp; Visual Controls</span></a></li>
+      <li><a href="#ch5"><span class="ch-num">05</span><span class="l-tw">JindoCloud 服務層 5 模組</span><span class="l-cn">JindoCloud 服务层 5 模块</span><span class="l-en">Service Layer Inspector</span></a></li>
+      <li><a href="#ch6"><span class="ch-num">06</span><span class="l-tw">演示干擾與多組對照實驗</span><span class="l-cn">演示干扰与多组对照实验</span><span class="l-en">Disturbances &amp; A/B Tests</span></a></li>
+      <li><a href="#ch7"><span class="ch-num">07</span><span class="l-tw">2D 路網編輯器</span><span class="l-cn">2D 路网编辑器</span><span class="l-en">4-Floor Road Map Editor</span></a></li>
+      <li><a href="#ch8"><span class="ch-num">08</span><span class="l-tw">課堂實驗建議與 FAQ</span><span class="l-cn">课堂实验建议与 FAQ</span><span class="l-en">Lab Workflow &amp; FAQ</span></a></li>
+    </ol>
+
+    <div class="toc-links">
+      <a href="../learn/index.html" target="_blank" rel="noopener">
+        <span class="l-tw">📘 演算法學習網頁 ↗</span>
+        <span class="l-cn">📘 算法学习网站 ↗</span>
+        <span class="l-en">📘 Algorithm Learning Site ↗</span>
+      </a>
+      <a href="../lab/index.html" target="_blank" rel="noopener">
+        <span class="l-tw">🧪 演算法互動實驗室 ↗</span>
+        <span class="l-cn">🧪 算法交互实验室 ↗</span>
+        <span class="l-en">🧪 Algorithm Interactive Lab ↗</span>
+      </a>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Print-Only Header -->
+    <div class="print-banner">
+      <div class="pb-left">
+        <img src="../logo-jindomed.png" alt="JindoMed">
+        <div>
+          <h1>
+            <span class="l-tw">JindoCloud 智能病床運送調度模擬器 · 操作手冊</span>
+            <span class="l-cn">JindoCloud 智能病床运送调度模拟器 · 操作手册</span>
+            <span class="l-en">JindoCloud Smart Bed Transport Simulator · User Manual</span>
+          </h1>
+          <div class="pb-sub">
+            <span class="l-tw">JindoMed 模擬綜合醫院（F1–F4）· 版本 v1.1（對齊技術文件 v3.1）</span>
+            <span class="l-cn">JindoMed 模拟综合医院（F1–F4）· 版本 v1.1（对齐技术文件 v3.1）</span>
+            <span class="l-en">JindoMed General Hospital (F1–F4) · Version v1.1 (Tech Doc v3.1)</span>
+          </div>
+        </div>
+      </div>
+      <div class="pb-right" id="printDate">v1.1</div>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="eyebrow">
+        <span class="l-tw">JindoMed General Hospital Simulation Guide</span>
+        <span class="l-cn">JindoMed General Hospital Simulation Guide</span>
+        <span class="l-en">JindoMed General Hospital Simulation Guide</span>
+      </div>
+      <h1>
+        <span class="l-tw">從零開始操作 JindoCloud 病床運送模擬器</span>
+        <span class="l-cn">从零开始操作 JindoCloud 病床运送模拟器</span>
+        <span class="l-en">Operating the JindoCloud Smart Bed Transport Simulator</span>
+      </h1>
+      <p>
+        <span class="l-tw">本手冊面向修讀智慧醫療、系統調度或演算法課程的學生與助教，涵蓋模擬器介面、內建情境（S1–S3b）、護理派單流程、3D 地圖控制、JindoCloud 服務層五模組、多組對照實驗及 2D 路網編輯器。右上角可隨時切換「繁體 / 简体 / EN」，並點擊「列印 / 另存 PDF」儲存離線版本。</span>
+        <span class="l-cn">本手册面向学习智慧医疗、系统调度或算法课程的学生与助教，涵盖模拟器界面、内置情境（S1–S3b）、护理派单流程、3D 地图控制、JindoCloud 服务层五模块、多组对照实验及 2D 路网编辑器。右上角可随时切换“繁體 / 简体 / EN”，并点击“打印 / 另存 PDF”保存离线版本。</span>
+        <span class="l-en">Designed for students and instructors, this manual walks through the JindoCloud simulator interface, built-in scenarios (S1–S3b), Nurse App order workflow, 3D hospital map navigation, the 5-module JindoCloud service layer, multi-seed A/B experiments, and the 4-floor map editor. Switch languages anytime at the top-right or click Print / Save PDF for an A4 study copy.</span>
+      </p>
+      <div class="hero-meta">
+        <span class="pill"><span class="l-tw">🏥 4 層醫院拓撲（F1–F4）</span><span class="l-cn">🏥 4 层医院拓扑（F1–F4）</span><span class="l-en">🏥 4-Floor Hospital (F1–F4)</span></span>
+        <span class="pill"><span class="l-tw">🤖 4 組調度對照模式</span><span class="l-cn">🤖 4 组调度对照模式</span><span class="l-en">🤖 4 Dispatch Modes</span></span>
+        <span class="pill"><span class="l-tw">📊 K1–K7 指標與消融實驗</span><span class="l-cn">📊 K1–K7 指标与消融实验</span><span class="l-en">📊 K1–K7 KPIs &amp; Ablation Grid</span></span>
+      </div>
+    </div>
+
+    <!-- ==================== CHAPTER 1 ==================== -->
+    <section class="chapter" id="ch1">
+      <h2><span class="sec-badge">01</span><span class="l-tw">快速上手與介面總覽</span><span class="l-cn">快速上手与界面总览</span><span class="l-en">Quick Start &amp; UI Overview</span></h2>
+
+      <h3>
+        <span class="l-tw">1.1 頂部控制列（Top Bar）功能說明</span>
+        <span class="l-cn">1.1 顶部控制栏（Top Bar）功能说明</span>
+        <span class="l-en">1.1 Top Bar Controls</span>
+      </h3>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="l-tw">控制元件</span><span class="l-cn">控制元件</span><span class="l-en">Control</span></th>
+              <th><span class="l-tw">用途與操作方式</span><span class="l-cn">用途与操作方式</span><span class="l-en">Function &amp; Usage</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><span class="l-tw">模擬時鐘 &amp; 播放/暫停</span><span class="l-cn">模拟时钟 &amp; 播放/暂停</span><span class="l-en">Sim Clock &amp; Play/Pause</span></strong></td>
+              <td><span class="l-tw">顯示當前模擬時間（如 08:30:00）。點擊「播放」開始演化；點擊「暫停」可凍結畫面慢慢觀察服務層計算。</span><span class="l-cn">显示当前模拟时间（如 08:30:00）。点击“播放”开始演化；点击“暂停”可冻结画面细看服务层计算。</span><span class="l-en">Shows simulated time (e.g. 08:30:00). Click Play to advance time or Pause to inspect queues and routes statically.</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">播放設定（倍速 / 單步 / 重設 / 種子）</span><span class="l-cn">播放设置（倍速 / 单步 / 重设 / 种子）</span><span class="l-en">Playback Menu (Speed / Step / Reset / Seed)</span></strong></td>
+              <td><span class="l-tw">可切換 <code>1×</code>、<code>5×</code>、<code>10×</code>、<code>20×</code> 模擬速度；按「單步 +1s」精確推進 1 秒（自動暫停）；按「重設」回到情境初始時刻；修改「隨機種子」（預設 <code>20261216</code>）可重現或改變外生事件流。</span><span class="l-cn">可切换 <code>1×</code>、<code>5×</code>、<code>10×</code>、<code>20×</code> 模拟速度；点“单步 +1s”精确推进 1 秒；点“重设”回到情境起点；修改“随机种子”（默认 <code>20261216</code>）可重现或改变随机事件流。</span><span class="l-en">Select <code>1×</code>, <code>5×</code>, <code>10×</code>, or <code>20×</code> speed; use <strong>Step +1s</strong> to advance 1 second while paused; <strong>Reset</strong> restarts the scenario; edit <strong>Seed</strong> (default <code>20261216</code>) to reproduce exact runs.</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">情境選單 &amp; 調度模式</span><span class="l-cn">情境选单 &amp; 调度模式</span><span class="l-en">Scenario &amp; Dispatch Mode</span></strong></td>
+              <td><span class="l-tw">選擇 <code>S1</code> / <code>S2</code> / <code>S3</code> / <code>S3b</code> / <code>自由模式</code>，並可即時切換 <code>智能調度</code>、<code>公平基線＋等梯預測</code>、<code>公平反應式</code> 或 <code>舊版基線</code>。</span><span class="l-cn">选择 <code>S1</code> / <code>S2</code> / <code>S3</code> / <code>S3b</code> / <code>自由模式</code>，并可随时切换 <code>智能调度</code>、<code>公平基线＋候梯预测</code>、<code>公平反应式</code> 或 <code>旧版基线</code>。</span><span class="l-en">Pick <code>S1</code>, <code>S2</code>, <code>S3</code>, <code>S3b</code>, or <code>Free Mode</code>, and compare <code>Smart Dispatch</code>, <code>Fair + Elev Forecast</code>, <code>Fair Reactive</code>, or <code>Legacy</code>.</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">版面切換：分頁精簡版 / 單頁總覽版</span><span class="l-cn">版面切换：分页精简版 / 单页总览版</span><span class="l-en">Layout: Paged / All-in-One</span></strong></td>
+              <td><span class="l-tw"><strong>分頁精簡版</strong>：左側圖示導航欄切換 6 大專頁（概覽、3D 地圖、機械人、服務層、對比實驗、路網編輯），視野最大。<br><strong>單頁總覽版</strong>：同屏左看護理平板 / 管理端、中看 3D 地圖、下看服務層，適合演示聯動。</span><span class="l-cn"><strong>分页精简版</strong>：左侧导航栏切换 6 大专页（概览、3D 地图、机器人、服务层、对比实验、路网编辑），画面清爽。<br><strong>单页总览版</strong>：同屏左看护理平板/管理端、中看 3D 地图、下看服务层，适合演示联动。</span><span class="l-en"><strong>Paged</strong>: 6 focused tabs via the left icon rail (Overview, 3D Map, Robots, JindoCloud, A/B Test, Editor).<br><strong>All-in-One</strong>: Combines Nurse App / Console (left), 3D Map (center), and Service Layer (bottom) on one screen.</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">主視覺 / 主題 / 語言</span><span class="l-cn">主题 / 语言</span><span class="l-en">Theme &amp; Language</span></strong></td>
+              <td><span class="l-tw">一鍵切換「淺色 / 深色」護眼模式，及「<code>EN</code> / <code>繁體</code> / <code>简体</code>」三語界面。</span><span class="l-cn">一键切换“浅色 / 深色”模式，及“<code>EN</code> / <code>繁體</code> / <code>简体</code>”三语界面。</span><span class="l-en">Toggle between <strong>Light / Dark</strong> themes and switch UI language (<code>EN</code> / <code>繁體</code> / <code>简体</code>).</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">工具選單（Tools）</span><span class="l-cn">工具菜单（Tools）</span><span class="l-en">Tools Menu</span></strong></td>
+              <td><span class="l-tw">開啟「演示控制與調參」、切換「16:9 錄影模式」、另開獨立「護士分頁」（<code>?view=nurse&amp;ward=2A</code>），以及開啟「操作手冊」、「演算法學習網頁」與「演算法互動實驗室」。</span><span class="l-cn">打开“演示控制与调参”、切换“16:9 录影模式”、另开独立“护士分页”（<code>?view=nurse&amp;ward=2A</code>），以及打开“操作手册”、“算法学习网站”与“算法交互实验室”。</span><span class="l-en">Opens <strong>Presenter Controls</strong>, <strong>16:9 Record</strong> mode, a standalone <strong>Nurse Tab</strong> (<code>?view=nurse&amp;ward=2A</code>), plus this <strong>User Manual</strong>, <strong>Algorithm Learning Site</strong>, and <strong>Algorithm Lab</strong>.</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>
+        <span class="l-tw">1.2 三分鐘快速體驗流程</span>
+        <span class="l-cn">1.2 三分钟快速体验流程</span>
+        <span class="l-en">1.2 Three-Minute Quick Walkthrough</span>
+      </h3>
+      <div class="steps">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div>
+            <span class="l-tw"><strong>選擇情境並開始模擬：</strong>確認頂部選單為 <code>S1 早高峰並發</code> ＋ <code>智能調度模式</code>，點擊藍色「<strong>播放</strong>」按鈕（建議可先試 <code>5×</code> 速度）。</span>
+            <span class="l-cn"><strong>选择情境并开始模拟：</strong>确认顶部菜单为 <code>S1 早高峰并发</code> ＋ <code>智能调度模式</code>，点击蓝色“<strong>播放</strong>”按钮（建议可先试用 <code>5×</code> 速度）。</span>
+            <span class="l-en"><strong>Launch a scenario:</strong> Select <code>S1: Morning Peak</code> + <code>Smart Dispatch</code> in the top bar and click <strong>Play</strong> (try <code>5×</code> speed to observe quickly).</span>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div>
+            <span class="l-tw"><strong>觀察 3D 醫院調度：</strong>點擊左側「<strong>3D 地圖</strong>」，再按右上方的「<strong>展開樓層</strong>」拉開 F1–F4 層距，觀察機械人沿走廊行駛、電梯停靠與導引線編號標籤。</span>
+            <span class="l-cn"><strong>观察 3D 医院调度：</strong>点击左侧“<strong>3D 地图</strong>”，再点右上方的“<strong>展开楼层</strong>”拉开 F1–F4 层距，观察机器人沿走廊行驶、电梯停靠与引线编号标签。</span>
+            <span class="l-en"><strong>Inspect the 3D hospital:</strong> Open <strong>3D Map</strong> on the left rail, click <strong>Expand Floors</strong> at the top-right HUD to separate F1–F4, and watch robots, lifts, and leader-line labels move.</span>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div>
+            <span class="l-tw"><strong>追蹤服務層決策：</strong>切換至左側「<strong>服務層</strong>」，依序點開 5 個分頁（任務管理 → 調度引擎 → 路徑規劃 → 交通管理 → 實時監控），看看演算法如何即時計算分數、成本矩陣與預約時空。</span>
+            <span class="l-cn"><strong>追踪服务层决策：</strong>切换至左侧“<strong>服务层</strong>”，依次点开 5 个分页（任务管理 → 调度引擎 → 路径规划 → 交通管理 → 实时监控），查看算法如何计算积分、成本矩阵与时空预约。</span>
+            <span class="l-en"><strong>Trace the algorithms live:</strong> Open <strong>JindoCloud</strong> on the left rail and step through its 5 tabs (Task Manager, Dispatch Engine, Path Planner, Traffic Manager, Monitor) to watch cost matrices and reservations update in real time.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 2 ==================== -->
+    <section class="chapter" id="ch2">
+      <h2><span class="sec-badge">02</span><span class="l-tw">內建情境與調度模式</span><span class="l-cn">内置情境与调度模式</span><span class="l-en">Scenarios &amp; Dispatch Modes</span></h2>
+
+      <h3>
+        <span class="l-tw">2.1 五大內建情境（S1 / S2 / S3 / S3b / Free）</span>
+        <span class="l-cn">2.1 五大内置情境（S1 / S2 / S3 / S3b / Free）</span>
+        <span class="l-en">2.1 Built-in Scenarios</span>
+      </h3>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="l-tw">情境</span><span class="l-cn">情境</span><span class="l-en">Scenario</span></th>
+              <th><span class="l-tw">車隊與負載</span><span class="l-cn">车队与负载</span><span class="l-en">Fleet &amp; Load</span></th>
+              <th><span class="l-tw">教學觀察重點</span><span class="l-cn">教学观察重点</span><span class="l-en">Key Phenomenon to Observe</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>S1</code><br><span class="l-tw">早高峰並發</span><span class="l-cn">早高峰并发</span><span class="l-en">Morning Peak</span></td>
+              <td><span class="l-tw">5 台機械人<br>8 張並發訂單＋人流高峰</span><span class="l-cn">5 台机器人<br>8 张并发订单＋人流高峰</span><span class="l-en">5 robots<br>8 concurrent orders + crowd surge</span></td>
+              <td><span class="l-tw">觀察分層匈牙利派單、滾動視窗時空 A* 錯峰預約、走廊人流擁擠懲罰與無死鎖通行。</span><span class="l-cn">观察分层匈牙利派单、滚动窗口时空 A* 错峰预约、走廊人流拥挤惩罚与无死锁通行。</span><span class="l-en">Demonstrates layered Hungarian assignment, ST-A* conflict avoidance, corridor crowd penalties, and deadlock-free routing.</span></td>
+            </tr>
+            <tr>
+              <td><code>S2</code><br><span class="l-tw">電梯排隊改道</span><span class="l-cn">电梯排队改道</span><span class="l-en">Elevator Reroute</span></td>
+              <td><span class="l-tw">跨樓層轉運<br>L1 梯廳人床重度排隊</span><span class="l-cn">跨楼层转运<br>L1 梯厅人床重度排队</span><span class="l-en">Multi-floor transfers<br>Heavy queue at Lift L1</span></td>
+              <td><span class="l-tw">觀察「等梯預測 <code>W_wait</code>」：Smart 與 Fair-Forecast 會在抵達梯廳前主動改道 L2，對照反應式基線排長隊的差距。</span><span class="l-cn">观察“候梯预测 <code>W_wait</code>”：Smart 与 Fair-Forecast 会在抵达梯厅前主动改道 L2，对照反应式基线排长队的差距。</span><span class="l-en">Highlights predictive elevator wait estimation <code>W_wait</code>: proactive rerouting to L2 before joining L1's queue.</span></td>
+            </tr>
+            <tr>
+              <td><code>S3</code><br><span class="l-tw">P0 緊急搶占</span><span class="l-cn">P0 紧急抢占</span><span class="l-en">Emergency P0</span></td>
+              <td><span class="l-tw">4 台機械人<br><code>t=45s</code> 觸發 P0 急症</span><span class="l-cn">4 台机器人<br><code>t=45s</code> 触发 P0 急症</span><span class="l-en">4 robots<br>P0 emergency at <code>t=45s</code></span></td>
+              <td><span class="l-tw">當全隊正忙時插入 P0 搶救單：Smart 會立即中斷低優先級空駛去取床的車輛改派 P0，同時保留原任務積分。</span><span class="l-cn">当全队正忙时插入 P0 抢救单：Smart 会立即中断低优先级空驶取床的车辆改派 P0，同时保留原任务积分。</span><span class="l-en">Preempts a robot heading empty to a lower-priority pickup to serve P0 immediately while preserving the displaced task's aging score.</span></td>
+            </tr>
+            <tr>
+              <td><code>S3b</code><br><span class="l-tw">多 P0 高負載</span><span class="l-cn">多 P0 高负载</span><span class="l-en">Multi-P0 Stress</span></td>
+              <td><span class="l-tw">4 台機械人<br>3 張錯峰 P0 ＋ 11 張背景單</span><span class="l-cn">4 台机器人<br>3 张错峰 P0 ＋ 11 张背景单</span><span class="l-en">4 robots<br>3 staggered P0 + 11 background tasks</span></td>
+              <td><span class="l-tw">高壓下檢驗「嚴格分層（P1 永不被老化超越）」＋ P2–P4 老化防餓死＋多搶占穩定性。</span><span class="l-cn">高压下检验“严格分层（P1 永不被老化超越）”＋ P2–P4 老化防饿死＋多抢占稳定性。</span><span class="l-en">Stress-tests strict priority tiering (P2–P4 aging never overtakes P1), starvation protection, and repeated preemption.</span></td>
+            </tr>
+            <tr>
+              <td><code>Free</code><br><span class="l-tw">自由模式</span><span class="l-cn">自由模式</span><span class="l-en">Free Mode</span></td>
+              <td><span class="l-tw">初始空白訂單<br>可調背景派單速率</span><span class="l-cn">初始空白订单<br>可调背景派单速率</span><span class="l-en">Empty queue<br>Configurable arrival rate</span></td>
+              <td><span class="l-tw">供學生透過護理端手動建立各類訂單，或配合「演示控制」注入故障與調整背景訂單頻率（0–40 單/小時）。</span><span class="l-cn">供学生通过护理端手动创建各类订单，或配合“演示控制”注入故障与调整背景订单频率（0–40 单/小时）。</span><span class="l-en">Clean sandbox to manually submit Nurse App orders, inject presenter faults, and vary background arrival rate (0–40/hr).</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>
+        <span class="l-tw">2.2 四組調度模式與八個演算法開關對照</span>
+        <span class="l-cn">2.2 四组调度模式与八个算法开关对照</span>
+        <span class="l-en">2.2 The 4 Dispatch Modes &amp; 8 Algorithm Switches</span>
+      </h3>
+      <p>
+        <span class="l-tw">系統 v1.1 將技術文件 v3.1 的演算法拆解為 8 個可獨立開關的機制，並預設 4 個標準對照組，方便學生釐清每項改進各自的貢獻（消融研究）：</span>
+        <span class="l-cn">系统 v1.1 将技术文件 v3.1 的算法拆解为 8 个可独立开关的机制，并预设 4 个标准对照组，方便学生厘清每项改进各自的贡献（消融研究）：</span>
+        <span class="l-en">Simulator v1.1 decomposes the TD v3.1 algorithms into 8 toggleable switches grouped into 4 standard experimental arms so you can isolate what each mechanism contributes:</span>
+      </p>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="l-tw">演算法開關</span><span class="l-cn">算法开关</span><span class="l-en">Switch</span></th>
+              <th>Legacy</th>
+              <th>Fair-Reactive</th>
+              <th>Fair-Forecast</th>
+              <th>Smart</th>
+              <th><span class="l-tw">核心作用</span><span class="l-cn">核心作用</span><span class="l-en">Purpose</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>useLayeredAssignment</code></td><td class="no">OFF</td><td class="no">OFF</td><td class="no">OFF</td><td class="yes">ON</td><td><span class="l-tw">嚴格分層＋匈牙利全局最優指派 (R2)</span><span class="l-cn">严格分层＋匈牙利全局最优指派 (R2)</span><span class="l-en">Strict priority tiering + Hungarian C_ij assignment</span></td></tr>
+            <tr><td><code>useAging</code></td><td class="no">OFF</td><td class="yes">ON</td><td class="yes">ON</td><td class="yes">ON</td><td><span class="l-tw">P2–P4 隨等待時間加分（封頂低於 P1=500）</span><span class="l-cn">P2–P4 随等待时间加分（封顶低于 P1=500）</span><span class="l-en">P2–P4 aging score boost (capped below P1=500)</span></td></tr>
+            <tr><td><code>useDueScore</code></td><td class="no">OFF</td><td class="yes">ON</td><td class="yes">ON</td><td class="yes">ON</td><td><span class="l-tw">接近目標截止時間時提升排隊權重</span><span class="l-cn">接近目标截止时间时提升排队权重</span><span class="l-en">Urgency boost near due deadline</span></td></tr>
+            <tr><td><code>useElevatorForecast</code></td><td class="no">OFF</td><td class="no">OFF</td><td class="yes">ON</td><td class="yes">ON</td><td><span class="l-tw">使用等梯預測 <code>W_wait</code> 預先選擇最佳電梯</span><span class="l-cn">使用候梯预测 <code>W_wait</code> 预先选择最佳电梯</span><span class="l-en">Predictive <code>W_wait</code> lift selection before arrival</span></td></tr>
+            <tr><td><code>useSpaceTimeReservation</code></td><td class="no">OFF</td><td class="no">OFF</td><td class="no">OFF</td><td class="yes">ON</td><td><span class="l-tw">120 秒滾動視窗優先級時空 A* 與預約表</span><span class="l-cn">120 秒滚动窗口优先级时空 A* 与预约表</span><span class="l-en">120s Rolling-Window Space-Time A* reservation</span></td></tr>
+            <tr><td><code>useP0Preemption</code></td><td class="yes">ON</td><td class="yes">ON</td><td class="yes">ON</td><td class="yes">ON</td><td><span class="l-tw">P0 緊急任務即時搶占資源</span><span class="l-cn">P0 紧急任务即时抢占资源</span><span class="l-en">Immediate P0 emergency preemption</span></td></tr>
+            <tr><td><code>allowReassign</code></td><td class="no">OFF</td><td class="no">OFF</td><td class="no">OFF</td><td class="yes">ON</td><td><span class="l-tw">允許對空駛赴床車進行搶占改派 (A3)</span><span class="l-cn">允许对空驶赴床车进行抢占改派 (A3)</span><span class="l-en">Allow preemption of empty TO_PICKUP robots</span></td></tr>
+            <tr><td><code>useComfortCost</code></td><td class="no">OFF</td><td class="no">OFF</td><td class="no">OFF</td><td class="yes">ON</td><td><span class="l-tw">載床時對轉彎、擁擠與不適區域施加軟代價</span><span class="l-cn">载床时对转弯、拥挤与不适区域施加软代价</span><span class="l-en">Soft comfort penalties when loaded (turns/crowd)</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 3 ==================== -->
+    <section class="chapter" id="ch3">
+      <h2><span class="sec-badge">03</span><span class="l-tw">病區護理端與派單流程</span><span class="l-cn">病区护理端与派单流程</span><span class="l-en">Nurse App &amp; Order Flow</span></h2>
+
+      <h3>
+        <span class="l-tw">3.1 登入病區平板與開啟方式</span>
+        <span class="l-cn">3.1 登录病区平板与打开方式</span>
+        <span class="l-en">3.1 Opening &amp; Logging into the Nurse App</span>
+      </h3>
+      <ul>
+        <li><span class="l-tw"><strong>方法 A（同屏操作）：</strong>切換至頂部「<strong>單頁總覽版</strong>」，左側即是病區平板界面（可在「平板 APP」與「管理 Web App」之間切換）。</span><span class="l-cn"><strong>方法 A（同屏操作）：</strong>切换至顶部“<strong>单页总览版</strong>”，左侧即是病区平板界面（可在“平板 APP”与“管理 Web App”之间切换）。</span><span class="l-en"><strong>Option A (Same screen):</strong> Switch to <strong>All-in-One</strong> layout in the top bar; the Nurse App sits on the left panel.</span></li>
+        <li><span class="l-tw"><strong>方法 B（分頁快捷下單）：</strong>在「<strong>分頁精簡版</strong>」的概覽頁或 3D 地圖右下角點擊「<strong>+ 新建轉運</strong>」彈窗直接派單。</span><span class="l-cn"><strong>方法 B（分页快捷下单）：</strong>在“<strong>分页精简版</strong>”的概览页或 3D 地图右下角点击“<strong>+ 新建转运</strong>”弹窗直接派单。</span><span class="l-en"><strong>Option B (Paged modal):</strong> Click <strong>+ New Transport</strong> on the Overview or bottom-right of the 3D Map view.</span></li>
+        <li><span class="l-tw"><strong>方法 C（獨立瀏覽器分頁）：</strong>從頂部「工具選單」點選「<strong>另開護士分頁</strong>」（<code>?view=nurse&amp;ward=2A</code>），模擬真實病房獨立平板，所有狀態與主模擬器即時共享。</span><span class="l-cn"><strong>方法 C（独立浏览器分页）：</strong>从顶部“工具菜单”点选“<strong>另开护士分页</strong>”（<code>?view=nurse&amp;ward=2A</code>），模拟真实病房独立平板，所有状态与主模拟器实时共享。</span><span class="l-en"><strong>Option C (Dedicated tab):</strong> From <strong>Tools → Open Nurse Tab</strong> (<code>?view=nurse&amp;ward=2A</code>) to simulate a separate bedside tablet.</span></li>
+      </ul>
+      <p>
+        <span class="l-tw">登入時輸入虛構工號（預設 <code>N-1032</code>）、4 位數 PIN 並選擇「所屬病區」（如 2A、3B、4A）或「接收科室」（如 CT-1、OR-2F），即可進入任務首頁。</span>
+        <span class="l-cn">登录时输入虚构工号（默认 <code>N-1032</code>）、4 位数 PIN 并选择“所属病区”（如 2A、3B、4A）或“接收科室”（如 CT-1、OR-2F），即可进入任务首页。</span>
+        <span class="l-en">Sign in using the demo Staff ID (default <code>N-1032</code>), 4-digit PIN, and your assigned Ward or Receiving Dept (e.g., 2A, 3B, CT-1, OR-2F).</span>
+      </p>
+
+      <h3>
+        <span class="l-tw">3.2 三步驟建立病床運送需求</span>
+        <span class="l-cn">3.2 三步骤创建病床运送需求</span>
+        <span class="l-en">3.2 Creating a Transport Order (3 Steps)</span>
+      </h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4><span class="l-tw">① 起終點與類型（自動對應優先級）</span><span class="l-cn">① 起终点与类型（自动对应优先级）</span><span class="l-en">1. Origin, Destination &amp; Type</span></h4>
+          <ul>
+            <li><code>P0</code>：<span class="l-tw">緊急搶救（觸發全院搶占，須填寫臨床原因）</span><span class="l-cn">紧急抢救（触发全院抢占，须填写临床原因）</span><span class="l-en">Critical Emergency (triggers preemption; clinical reason required)</span></li>
+            <li><code>P1</code>：<span class="l-tw">手術轉運（基礎分 500，嚴格優先於 P2–P4）</span><span class="l-cn">手术转运（基础分 500，严格优先于 P2–P4）</span><span class="l-en">Surgery / Urgent (base 500, strictly above P2–P4)</span></li>
+            <li><code>P2</code>：<span class="l-tw">檢查轉運（如 CT / MRI / 超聲，基礎分 200）</span><span class="l-cn">检查转运（如 CT / MRI / 超声，基础分 200）</span><span class="l-en">Exam (CT/MRI/US, base 200)</span></li>
+            <li><code>P3</code>：<span class="l-tw">病區轉床 / 出院轉運（基礎分 100）</span><span class="l-cn">病区转床 / 出院转运（基础分 100）</span><span class="l-en">Ward Transfer / Discharge (base 100)</span></li>
+            <li><code>P4</code>：<span class="l-tw">空床調撥（基礎分 10）</span><span class="l-cn">空床调拨（基础分 10）</span><span class="l-en">Empty Bed Relocation (base 10)</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4><span class="l-tw">② 臨床確認標記</span><span class="l-cn">② 临床确认标记</span><span class="l-en">2. Clinical Safety Flags</span></h4>
+          <ul>
+            <li><strong><span class="l-tw">需陪同醫護人員：</span><span class="l-cn">需陪同医护人员：</span><span class="l-en">Escort Required:</span></strong> <span class="l-tw">發車前須確認陪同人員到場。</span><span class="l-cn">发车前须确认陪同人员到场。</span><span class="l-en">Requires staff confirmation before departure.</span></li>
+            <li><strong><span class="l-tw">攜帶氧氣瓶 / 輸液泵：</span><span class="l-cn">携带氧气瓶 / 输液泵：</span><span class="l-en">Oxygen / Infusion Pump:</span></strong> <span class="l-tw">寫入交接清單與安全提示。</span><span class="l-cn">写入交接清单与安全提示。</span><span class="l-en">Logged on task card and handover check.</span></li>
+            <li><strong><span class="l-tw">隔離病人 (Isolation)：</span><span class="l-cn">隔离病人 (Isolation)：</span><span class="l-en">Isolation Patient:</span></strong> <span class="l-tw">系統強制只派遣具隔離認證機械人，並限定使用專用 <strong>L3 隔離電梯</strong>（任務結束後機械人進入自動消毒）。</span><span class="l-cn">系统强制只派遣具隔离认证机器人，并限定使用专用 <strong>L3 隔离电梯</strong>（任务结束后机器人进入自动消毒）。</span><span class="l-en">Restricts assignment to isolation-rated robots and the dedicated <strong>L3 lift</strong>, followed by auto-disinfection.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>
+        <span class="l-tw">3.3 任務生命週期與安全鎖機制</span>
+        <span class="l-cn">3.3 任务生命周期与安全锁机制</span>
+        <span class="l-en">3.3 Task Lifecycle &amp; Safety Interlocks</span>
+      </h3>
+      <div class="flow" aria-label="Task Lifecycle">
+        <span class="st">CREATED</span><span class="arr">→</span>
+        <span class="st">VALIDATED</span><span class="arr">→</span>
+        <span class="st">QUEUED</span><span class="arr">→</span>
+        <span class="st">ASSIGNED</span><span class="arr">→</span>
+        <span class="st">TO_PICKUP</span><span class="arr">→</span>
+        <span class="st hi">DOCKING (7 steps)</span><span class="arr">→</span>
+        <span class="st">READY</span><span class="arr">→</span>
+        <span class="st hi">IN_TRANSIT</span><span class="arr">→</span>
+        <span class="st">ARRIVED</span><span class="arr">→</span>
+        <span class="st">UNDOCKING</span><span class="arr">→</span>
+        <span class="st">DONE</span>
+      </div>
+      <div class="callout warn">
+        <strong class="c-title"><span class="l-tw">安全規則提醒</span><span class="l-cn">安全规则提醒</span><span class="l-en">Key Safety Rules</span></strong>
+        <span class="l-tw">
+          1. 機械人完成 7 步自動對接進入 <code>READY</code> 後，須確認「已鬆開床剎」與「陪同人員到場」才可發車（<code>S1–S3b</code> 中系統亦提供自動演練節奏）。<br>
+          2. <strong>禁止半途取消（<code>CANCEL_REQUESTED</code>）：</strong>當病床處於轉運途中或狹窄通道時，系統不允許直接原地解除夾持，必須護送至安全區完成人工交接（Handover Clear）後方可取消或轉人工推送。
+        </span>
+        <span class="l-cn">
+          1. 机器人完成 7 步自动对接进入 <code>READY</code> 后，须确认“已松开床刹”与“陪同人员到场”才可发车（<code>S1–S3b</code> 中系统亦提供自动演练节奏）。<br>
+          2. <strong>禁止半途取消（<code>CANCEL_REQUESTED</code>）：</strong>当病床处于运送途中或狭窄通道时，系统不允许直接原地解除夹持，必须护送至安全区完成人工交接（Handover Clear）后方可取消或转人工推送。
+        </span>
+        <span class="l-en">
+          1. After 7-step auto-docking reaches <code>READY</code>, brake release and escort presence must be verified before departure.<br>
+          2. <strong>Handover-Clear Lock (<code>CANCEL_REQUESTED</code>):</strong> Cancellation during transit never unlatches the bed mid-corridor; the robot completes a safe handover stop before release.
+        </span>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 4 ==================== -->
+    <section class="chapter" id="ch4">
+      <h2><span class="sec-badge">04</span><span class="l-tw">3D 醫院地圖操作指南</span><span class="l-cn">3D 医院地图操作指南</span><span class="l-en">3D Map &amp; Visual Controls</span></h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4><span class="l-tw">滑鼠與鍵盤快捷操作</span><span class="l-cn">鼠标与键盘快捷操作</span><span class="l-en">Mouse &amp; Keyboard Shortcuts</span></h4>
+          <ul>
+            <li><span class="l-tw"><strong>左鍵拖曳：</strong>360° 旋轉視角</span><span class="l-cn"><strong>左键拖拽：</strong>360° 旋转视角</span><span class="l-en"><strong>Left-drag:</strong> Orbit / Rotate camera</span></li>
+            <li><span class="l-tw"><strong>右鍵拖曳：</strong>水平平移場景</span><span class="l-cn"><strong>右键拖拽：</strong>水平平移场景</span><span class="l-en"><strong>Right-drag:</strong> Pan scene</span></li>
+            <li><span class="l-tw"><strong>滑鼠滾輪：</strong>放大 / 縮小鏡頭</span><span class="l-cn"><strong>鼠标滚轮：</strong>放大 / 缩小镜头</span><span class="l-en"><strong>Scroll wheel:</strong> Zoom in / out</span></li>
+            <li><span class="l-tw"><strong>雙擊任一樓層：</strong>快速切換至該層「單層聚焦」</span><span class="l-cn"><strong>双击任一楼层：</strong>快速切换至该层“单层聚焦”</span><span class="l-en"><strong>Double-click a floor:</strong> Focus that single floor</span></li>
+            <li><span class="l-tw"><strong>數字鍵</strong> <kbd>1</kbd>–<kbd>6</kbd>：<kbd>1</kbd> 總覽斜視 · <kbd>2</kbd> 正交俯視 · <kbd>3</kbd> 跟隨機械人 · <kbd>4</kbd> 電梯井側視 · <kbd>5</kbd> 跟隨急診 P0 · <kbd>6</kbd> 重設視角</span><span class="l-cn"><strong>数字键</strong> <kbd>1</kbd>–<kbd>6</kbd>：<kbd>1</kbd> 总览斜视 · <kbd>2</kbd> 正交俯视 · <kbd>3</kbd> 跟随机器人 · <kbd>4</kbd> 电梯井侧视 · <kbd>5</kbd> 跟随急诊 P0 · <kbd>6</kbd> 重设视角</span><span class="l-en"><strong>Keys</strong> <kbd>1</kbd>–<kbd>6</kbd>: <kbd>1</kbd> Overview · <kbd>2</kbd> Top-Down Ortho · <kbd>3</kbd> Follow Robot · <kbd>4</kbd> Lift Shafts · <kbd>5</kbd> Follow P0 · <kbd>6</kbd> Reset</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4><span class="l-tw">右下角「3D 視角控制」面板</span><span class="l-cn">右下角“3D 视角控制”面板</span><span class="l-en">Bottom-Right 3D Controls Pad</span></h4>
+          <p>
+            <span class="l-tw">若不習慣滑鼠右鍵或觸控板手勢，可直接使用地圖右下角的浮動方向盤：</span>
+            <span class="l-cn">若不习惯鼠标右键或触控板手势，可直接使用地图右下角的浮动方向盘：</span>
+            <span class="l-en">Prefer buttons over mouse gestures? Use the floating control pad at the bottom-right of the 3D canvas:</span>
+          </p>
+          <ul>
+            <li><span class="l-tw"><strong>方向鍵（↑↓←→）：</strong>前 / 後 / 左 / 右平移；中央 <code>1:1</code> 一鍵重設視角。</span><span class="l-cn"><strong>方向键（↑↓←→）：</strong>前 / 后 / 左 / 右平移；中央 <code>1:1</code> 一键重设视角。</span><span class="l-en"><strong>Arrows (↑↓←→):</strong> Pan forward/back/left/right; center <code>1:1</code> resets view.</span></li>
+            <li><span class="l-tw"><strong>下排按鈕：</strong>向左/右旋轉、視角抬高/降低、放大/縮小，以及 <code>?</code> 操作提示收合。</span><span class="l-cn"><strong>下排按钮：</strong>向左/右旋转、视角抬高/降低、放大/缩小，以及 <code>?</code> 操作提示收起。</span><span class="l-en"><strong>Bottom row:</strong> Rotate L/R, Tilt Up/Down, Zoom +/-, and <code>?</code> shortcut legend toggle.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>
+        <span class="l-tw">4.1 樓層展開、視覺圖層與延伸線標籤</span>
+        <span class="l-cn">4.1 楼层展开、视觉图层与引线标签</span>
+        <span class="l-en">4.1 Expand Floors, Layers &amp; Leader-Line Labels</span>
+      </h3>
+      <ul>
+        <li>
+          <strong><span class="l-tw">展開樓層 / 收合樓層（Floor Spacing）：</span><span class="l-cn">展开楼层 / 收合楼层（Floor Spacing）：</span><span class="l-en">Expand / Compact Floors:</span></strong>
+          <span class="l-tw">右上角 HUD 點擊「<strong>展開樓層</strong>」會拉大 F1–F4 的垂直間距（並在「3D 地圖」全屏頁提供緊湊/展開切換），讓夾在中間的 F2、F3 樓層路網與機械人動向清晰無遮擋。</span>
+          <span class="l-cn">右上角 HUD 点击“<strong>展开楼层</strong>”会拉大 F1–F4 的垂直间距，让夹在中间的 F2、F3 楼层路网与机器人动向清晰无遮挡。</span>
+          <span class="l-en">Click <strong>Expand Floors</strong> in the top-right 3D HUD to widen vertical spacing between F1–F4 so middle floors (F2/F3) and lift shafts are clearly visible.</span>
+        </li>
+        <li>
+          <strong><span class="l-tw">視圖與風格：</span><span class="l-cn">视图与风格：</span><span class="l-en">View Mode &amp; Style:</span></strong>
+          <span class="l-tw">可切換 <code>全層</code> / <code>單層聚焦 (F1–F4)</code> / <code>剖面顯示</code>，以及 <code>3D 建築風格</code> 與 <code>純淨平面圖</code>（教學或核對座標時更清晰）。</span>
+          <span class="l-cn">可切换 <code>全层</code> / <code>单层聚焦 (F1–F4)</code> / <code>剖面显示</code>，以及 <code>3D 建筑风格</code> 与 <code>纯净平面图</code>（教学或核对坐标时更清晰）。</span>
+          <span class="l-en">Switch between <code>All Floors</code>, <code>Single Floor</code>, or <code>Cutaway</code>, and between <code>Architectural 3D</code> and <code>Clean Floorplan</code>.</span>
+        </li>
+        <li>
+          <strong><span class="l-tw">5 大可開關視覺圖層：</span><span class="l-cn">5 大可开关视觉图层：</span><span class="l-en">5 Toggleable Visual Layers:</span></strong>
+          <code><span class="l-tw">剩餘路線</span><span class="l-cn">剩余路线</span><span class="l-en">Routes</span></code> ·
+          <code><span class="l-tw">時空預約</span><span class="l-cn">时空预约</span><span class="l-en">Reservations</span></code> ·
+          <code><span class="l-tw">模擬人流</span><span class="l-cn">模拟人流</span><span class="l-en">Crowd</span></code> ·
+          <code><span class="l-tw">擁擠熱力</span><span class="l-cn">拥挤热力</span><span class="l-en">Heatmap</span></code> ·
+          <code><span class="l-tw">路網節點</span><span class="l-cn">路网节点</span><span class="l-en">Nodes</span></code>
+        </li>
+        <li>
+          <strong><span class="l-tw">機械人斜角延伸線標籤：</span><span class="l-cn">机器人斜角引线标签：</span><span class="l-en">Robot Callout Leader Lines:</span></strong>
+          <span class="l-tw">為避免文字牌擋住貼地行駛的智能移動病床機械人，每個機械人編號牌固定懸浮在右上方斜角並以細延伸線相連，兼顧辨識度與車體可見性。</span>
+          <span class="l-cn">为避免文字牌挡住贴地行驶的智能移动病床机器人，每个机器人编号牌固定悬浮在右上方斜角并以细引线相连，兼顾辨识度与车体可见性。</span>
+          <span class="l-en">Status tags float offset above-right of each ground-level robot and connect via a clean leader line so the robot chassis remains unobstructed.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ==================== CHAPTER 5 ==================== -->
+    <section class="chapter" id="ch5">
+      <h2><span class="sec-badge">05</span><span class="l-tw">JindoCloud 服務層 5 大模組</span><span class="l-cn">JindoCloud 服务层 5 大模块</span><span class="l-en">JindoCloud Service Layer (5 Modules)</span></h2>
+      <p>
+        <span class="l-tw">服務層面板是本模擬器的「白盒大腦」，即時展示技術文件 v3.1 每個演算法模組的內部計算結果：</span>
+        <span class="l-cn">服务层面板是本模拟器的“白盒大脑”，实时展示技术文件 v3.1 每个算法模块的内部计算结果：</span>
+        <span class="l-en">The Service Layer acts as a transparent "glass box" showing the live outputs of all five core JindoCloud engines:</span>
+      </p>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="l-tw">模組分頁</span><span class="l-cn">模块分页</span><span class="l-en">Module Tab</span></th>
+              <th><span class="l-tw">核心演算法與公式</span><span class="l-cn">核心算法与公式</span><span class="l-en">Algorithm &amp; Formula</span></th>
+              <th><span class="l-tw">學生觀察重點</span><span class="l-cn">学生观察重点</span><span class="l-en">What to Inspect</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><span class="l-tw">1. 任務管理</span><span class="l-cn">1. 任务管理</span><span class="l-en">1. Task Manager</span></strong></td>
+              <td><code>score = B + k_age·t_wait + k_due·…</code></td>
+              <td><span class="l-tw">觀察 P2–P4 的動態積分隨等待時間上升（P2–P4 老化封頂必小於 <code>P1=500</code>），並檢視任務最近狀態機轉換記錄。</span><span class="l-cn">观察 P2–P4 的动态积分随等待时间上升（P2–P4 老化封顶必小于 <code>P1=500</code>），并查看任务最近状态机转换记录。</span><span class="l-en">Watch P2–P4 aging climb over time (strictly capped below <code>P1=500</code>) plus live task state transitions.</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">2. 調度引擎</span><span class="l-cn">2. 调度引擎</span><span class="l-en">2. Dispatch Engine</span></strong></td>
+              <td><span class="l-tw">分層匈牙利成本矩陣<br><code>C_ij = ETA + 電量 + 改派 - M·(1+S̃_j)</code></span><span class="l-cn">分层匈牙利成本矩阵<br><code>C_ij = ETA + 电量 + 改派 - M·(1+S̃_j)</code></span><span class="l-en">Layered Hungarian Matrix<br><code>C_ij = ETA + battery + reassign - M·(1+S̃_j)</code></span></td>
+              <td><span class="l-tw">檢視每台機械人對每個任務的指派代價（單位：秒）、不可派標記原因（如隔離資格不符或電量不足），以及 P0 搶占與改派的文字推理解釋。</span><span class="l-cn">查看每台机器人对每个任务的指派代价（单位：秒）、不可派标记原因（如隔离资格不符或电量不足），以及 P0 抢占与改派的文字推理解释。</span><span class="l-en">Inspect robot-task cost cells [s], ineligibility reasons (e.g., isolation/battery), and human-readable P0 preemption / reassignment logs.</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">3. 路徑規劃</span><span class="l-cn">3. 路径规划</span><span class="l-en">3. Path Planner</span></strong></td>
+              <td><span class="l-tw">時變 A* ＋ 滾動視窗優先級時空 A*（120s 預約窗）</span><span class="l-cn">时变 A* ＋ 滚动窗口优先级时空 A*（120s 预约窗）</span><span class="l-en">Time-Varying A* + Rolling-Window Prioritized ST-A* (120s)</span></td>
+              <td><span class="l-tw">比較系統選用路線與備選電梯（如 L2 vs L1）的實體 ETA 差距，並查看逐段節點、距離、轉向與電梯分解（Leg Breakdown）。</span><span class="l-cn">比较系统选用路线与备选电梯（如 L2 vs L1）的实体 ETA 差距，并查看逐段节点、距离、转向与电梯分解（Leg Breakdown）。</span><span class="l-en">Compare chosen vs. alternative lift ETAs and expand the per-leg breakdown (corridor segments, turns, lift rides).</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">4. 交通管理</span><span class="l-cn">4. 交通管理</span><span class="l-en">4. Traffic Manager</span></strong></td>
+              <td><span class="l-tw">等待圖 Wait-For Graph（DFS 環路檢測）</span><span class="l-cn">等待图 Wait-For Graph（DFS 环路检测）</span><span class="l-en">Wait-For Graph (DFS Cycle Detection)</span></td>
+              <td><span class="l-tw">即時顯示是否有等待環路、單線互斥走廊目前的路段許可證（Permits）持有者、撤銷狀態與已解除死鎖日誌。</span><span class="l-cn">实时显示是否有等待环路、单线互斥走廊当前的路段许可证（Permits）持有者、撤销状态与已解除死锁日志。</span><span class="l-en">Displays live Wait-For cycles, active single-lane segment permits &amp; revokes, and automatic yield/deadlock resolution logs.</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">5. 實時監控</span><span class="l-cn">5. 实时监控</span><span class="l-en">5. Realtime Monitor</span></strong></td>
+              <td><span class="l-tw">等梯預測 <code>W_wait</code> 與卡爾曼平滑人流密度 <code>ρ</code></span><span class="l-cn">候梯预测 <code>W_wait</code> 与卡尔曼平滑人流密度 <code>ρ</code></span><span class="l-en">Lift Prediction <code>W_wait</code> &amp; CCTV Crowd Density <code>ρ</code></span></td>
+              <td><span class="l-tw">檢視 L1–L4 電梯樓層、開關門狀態、梯廳排隊人數／床數、預測誤差 MAE（分鐘）與各 CCTV 區域擁擠度 <code>ρ</code>。</span><span class="l-cn">查看 L1–L4 电梯楼层、开关门状态、梯厅排队人数/床数、预测误差 MAE（分钟）与各 CCTV 区域拥挤度 <code>ρ</code>。</span><span class="l-en">Monitors L1–L4 car states, hall queues, prediction MAE (min), and live CCTV zone crowd density <code>ρ</code>.</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 6 ==================== -->
+    <section class="chapter" id="ch6">
+      <h2><span class="sec-badge">06</span><span class="l-tw">演示干擾與多組對照實驗</span><span class="l-cn">演示干扰与多组对照实验</span><span class="l-en">Presenter Disturbances &amp; A/B Experiments</span></h2>
+
+      <h3>
+        <span class="l-tw">6.1 演示控制與調參抽屜（Presenter Controls）</span>
+        <span class="l-cn">6.1 演示控制与调参抽屉（Presenter Controls）</span>
+        <span class="l-en">6.1 Presenter Controls Drawer</span>
+      </h3>
+      <p>
+        <span class="l-tw">由頂部「工具選單 → 演示控制與調參」開啟，可在模擬運行期間即時注入異常情境或調整核心參數：</span>
+        <span class="l-cn">由顶部“工具菜单 → 演示控制与调参”打开，可在模拟运行期间实时注入异常情境或调整核心参数：</span>
+        <span class="l-en">Open via <strong>Tools → Presenter Controls</strong> to inject faults live or tune engine weights:</span>
+      </p>
+      <ul>
+        <li><strong><span class="l-tw">事件注入：</span><span class="l-cn">事件注入：</span><span class="l-en">Disturbance Injection:</span></strong> <span class="l-tw">插入 P0 緊急任務、製造走廊擁擠（<code>F1-Z-STREET</code>，ρ=0.9）、L1 梯廳排長隊（+4 床）、封閉走廊路段（<code>F1-E002</code> 觀察繞行）、觸發機械人 60 秒緊急急停（E-Stop），以及一鍵「解除封閉與故障」。</span><span class="l-cn">插入 P0 紧急任务、制造走廊拥挤（<code>F1-Z-STREET</code>，ρ=0.9）、L1 梯厅排长队（+4 床）、封闭走廊路段（<code>F1-E002</code> 观察绕行）、触发机器人 60 秒紧急急停（E-Stop），以及一键“解除封闭与故障”。</span><span class="l-en">Inject P0 emergency, crowd surge (<code>F1-Z-STREET</code>, ρ=0.9), L1 lift queue (+4 beds), close corridor edge (<code>F1-E002</code>), trigger 60s robot E-Stop, or Clear All faults.</span></li>
+        <li><strong><span class="l-tw">自由模式背景訂單頻率：</span><span class="l-cn">自由模式背景订单频率：</span><span class="l-en">Free Mode Arrival Rate:</span></strong> <span class="l-tw">滑桿調整 <code>0–40 單/小時</code>，測試車隊飽和臨界點。</span><span class="l-cn">滑块调整 <code>0–40 单/小时</code>，测试车队饱和临界点。</span><span class="l-en">Slider from <code>0–40 orders/hr</code> to probe fleet saturation.</span></li>
+        <li><strong><span class="l-tw">引擎調參 (<code>params.ts</code>)：</span><span class="l-cn">引擎调参 (<code>params.ts</code>)：</span><span class="l-en">Engine Tuning (<code>params.ts</code>):</span></strong> <span class="l-tw">調整走廊擁擠權重 α、轉彎時間罰分 β（秒）、優先級權重 <code>w_p</code>、等待老化速率 <code>k_age</code>（/分）、重規劃滯後閾值（秒）與載床速度（m/s）。</span><span class="l-cn">调整走廊拥挤权重 α、转弯时间罚分 β（秒）、优先级权重 <code>w_p</code>、等待老化速率 <code>k_age</code>（/分）、重规划滞后阈值（秒）与载床速度（m/s）。</span><span class="l-en">Tune crowd weight α, turn penalty β [s], priority weight <code>w_p</code>, aging rate <code>k_age</code> [/min], replan hysteresis [s], and loaded speed [m/s].</span></li>
+      </ul>
+
+      <h3>
+        <span class="l-tw">6.2 多組對照實驗（對比實驗 / A/B Test）</span>
+        <span class="l-cn">6.2 多组对照实验（对比实验 / A/B Test）</span>
+        <span class="l-en">6.2 Multi-Group &amp; Batch Comparison (A/B Test)</span>
+      </h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4><span class="l-tw">雙屏即時 3D 對比 &amp; 批量實驗</span><span class="l-cn">双屏实时 3D 对比 &amp; 批量实验</span><span class="l-en">Split 3D &amp; Headless Batch Runner</span></h4>
+          <p>
+            <span class="l-tw"><strong>雙屏即時 3D：</strong>用完全相同的隨機種子與外生訂單流（<code>ExogenousStream</code>），左右同屏跑 Smart 與選定基線。<br><strong>無畫面批量對照：</strong>透過 Web Worker 在背景一次跑完多組隨機種子（預設 15 個，可調）及 4 個演算法對照組，並支援「匯出 CSV 數據」作作業圖表，亦可勾選「S3 四格對照（改派 × P0 搶占）」做 2×2 消融實驗。</span>
+            <span class="l-cn"><strong>双屏实时 3D：</strong>用完全相同的随机种子与外生订单流（<code>ExogenousStream</code>），左右同屏跑 Smart 与选定基线。<br><strong>无画面批量对照：</strong>通过 Web Worker 在背景一次跑完多组随机种子（默认 15 个，可调）及 4 个算法对照组，并支持“导出 CSV 数据”作作业图表，亦可勾选“S3 四格对照（改派 × P0 抢占）”做 2×2 消融实验。</span>
+            <span class="l-en"><strong>Split 3D:</strong> Runs Smart side-by-side against a baseline using identical seeds and exogenous order streams.<br><strong>Headless Batch:</strong> Runs multi-seed comparisons in a Web Worker across all 4 groups, supports CSV export, custom 8-switch toggles, and the S3 2×2 ablation grid (<code>allowReassign × useP0Preemption</code>).</span>
+          </p>
+        </div>
+        <div class="card">
+          <h4><span class="l-tw">怎樣解讀 K1–K7 核心指標？</span><span class="l-cn">怎样解读 K1–K7 核心指标？</span><span class="l-en">Interpreting K1–K7 KPIs</span></h4>
+          <ul>
+            <li><strong>K1 / K2：</strong><span class="l-tw">完成率與總完成時間；P0 / P1 急症響應時間（越低越好）。</span><span class="l-cn">完成率与总完成时间；P0 / P1 急症响应时间（越低越好）。</span><span class="l-en">Completion &amp; P0/P1 emergency response time (lower is better).</span></li>
+            <li><strong>K3 / K4：</strong><span class="l-tw">P2–P4 截尾中位數與 p95 等待時間、超時比例（檢驗是否餓死）。</span><span class="l-cn">P2–P4 截尾中位数与 p95 等待时间、超时比例（检验是否饿死）。</span><span class="l-en">P2–P4 truncated median &amp; p95 wait + overdue rate (fairness).</span></li>
+            <li><strong>K5：</strong><span class="l-tw">嚴格區分「可恢復避讓事件（Safety Episodes）」與「結構不變量違規（<code>invariantViolationCount</code>，必須為 0）」。</span><span class="l-cn">严格区分“可恢复避让事件（Safety Episodes）”与“结构不变量违规（<code>invariantViolationCount</code>，必须为 0）”。</span><span class="l-en">Separates recoverable safety episodes from hard <code>invariantViolationCount</code> (must stay 0).</span></li>
+            <li><strong>K6 / K7：</strong><span class="l-tw">載床舒適度（累計轉彎次數）與電梯/到床預測 MAE 誤差（分鐘）。</span><span class="l-cn">载床舒适度（累计转弯次数）与电梯/到床预测 MAE 误差（分钟）。</span><span class="l-en">Loaded turn count (comfort) and elevator/ETA prediction MAE [min].</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 7 ==================== -->
+    <section class="chapter" id="ch7">
+      <h2><span class="sec-badge">07</span><span class="l-tw">2D 路網編輯器（4 層醫院地圖）</span><span class="l-cn">2D 路网编辑器（4 层医院地图）</span><span class="l-en">4-Floor Road Network Editor</span></h2>
+      <p>
+        <span class="l-tw">在左側切換至「<strong>路網編輯</strong>」分頁，可檢視或修改 F1–F4 平面圖上的走廊拓撲節點與路段。</span>
+        <span class="l-cn">在左侧切换至“<strong>路网编辑</strong>”分页，可查看或修改 F1–F4 平面图上的走廊拓扑节点与路段。</span>
+        <span class="l-en">Open the <strong>Editor</strong> view from the left rail to inspect or customize corridor nodes and edges across F1–F4.</span>
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4><span class="l-tw">常用工具與節點／路段屬性</span><span class="l-cn">常用工具与节点/路段属性</span><span class="l-en">Tools, Nodes &amp; Edge Properties</span></h4>
+          <ul>
+            <li><strong><span class="l-tw">編輯工具：</span><span class="l-cn">编辑工具：</span><span class="l-en">Tools:</span></strong> <span class="l-tw">選取/拖曳、新增節點、連接路段、刪除、兩點比例校準、撤銷（最多 20 步）。</span><span class="l-cn">选取/拖拽、新增节点、连接路段、删除、两点比例校准、撤销（最多 20 步）。</span><span class="l-en">Select/Move, Add Node, Connect Edge, Delete, 2-Point Scale Calibration, Undo.</span></li>
+            <li><strong><span class="l-tw">7 種節點類型：</span><span class="l-cn">7 种节点类型：</span><span class="l-en">7 Node Types:</span></strong> <code>junction</code>, <code>bed</code>, <code>dept</code>, <code>lift_lobby</code>, <code>bay</code> (<span class="l-tw">會車避讓</span><span class="l-cn">会车避让</span><span class="l-en">passing bay</span>), <code>charge</code>, <code>standby</code>.</li>
+            <li><strong><span class="l-tw">路段屬性：</span><span class="l-cn">路段属性：</span><span class="l-en">Edge Flags:</span></strong> <span class="l-tw">走廊寬度（mm）、單線互斥（<code>singleLane</code>）、單行（<code>oneWay</code>）、僅限空車坡道（<code>emptyOnly</code>，坡度 &gt; 2° 必填）。</span><span class="l-cn">走廊宽度（mm）、单线互斥（<code>singleLane</code>）、单行（<code>oneWay</code>）、仅限空车坡道（<code>emptyOnly</code>，坡度 &gt; 2° 必填）。</span><span class="l-en">Corridor width [mm], <code>singleLane</code>, <code>oneWay</code>, <code>emptyOnly</code> (required when slope &gt; 2°).</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4><span class="l-tw">發布前 6 項自動規則檢查</span><span class="l-cn">发布前 6 项自动规则检查</span><span class="l-en">Pre-Publish 6-Rule Validation</span></h4>
+          <ol>
+            <li><strong>R1:</strong> <span class="l-tw">所有病床與科室可達充電樁。</span><span class="l-cn">所有病床与科室可达充电桩。</span><span class="l-en">All beds/depts can reach charge stations.</span></li>
+            <li><strong>R2:</strong> <span class="l-tw">有向圖強連通（無單行線死胡同）。</span><span class="l-cn">有向图强连通（无单行线死胡同）。</span><span class="l-en">Strongly connected directed graph (no one-way traps).</span></li>
+            <li><strong>R3:</strong> <span class="l-tw">連續單線走廊超過 15m 須設會車點（<code>bay</code>）。</span><span class="l-cn">连续单线走廊超过 15m 须设会车点（<code>bay</code>）。</span><span class="l-en">Single-lane corridor &gt; 15m needs a passing <code>bay</code>.</span></li>
+            <li><strong>R4:</strong> <span class="l-tw">停靠節點（bed/dept/charge/standby）須為末梢支線（度=1）。</span><span class="l-cn">停靠节点（bed/dept/charge/standby）须为末梢支线（度=1）。</span><span class="l-en">Stop nodes must be degree-1 spurs off corridors.</span></li>
+            <li><strong>R5:</strong> <span class="l-tw">坡度 &gt; 2° 須勾選「僅限空車」。</span><span class="l-cn">坡度 &gt; 2° 须勾选“仅限空车”。</span><span class="l-en">Slope &gt; 2° must set <code>emptyOnly</code>.</span></li>
+            <li><strong>R6:</strong> <span class="l-tw">無孤立節點、斷邊或缺失梯廳。</span><span class="l-cn">无孤立节点、断边或缺失梯厅。</span><span class="l-en">No isolated nodes, broken edges, or missing lift lobbies.</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout tip">
+        <strong class="c-title"><span class="l-tw">「套用至模擬器」與「匯出 graph.json」的區別</span><span class="l-cn">“套用至模拟器”与“导出 graph.json”的区别</span><span class="l-en">Apply to Simulator vs. Export graph.json</span></strong>
+        <span class="l-tw">點擊「<strong>套用至模擬器</strong>」會將當前路網立即載入瀏覽器記憶體並跳轉到模擬器測試（重新整理頁面會還原預設地圖）；若要永久保留或繳交給老師，請點擊「<strong>匯出 graph.json</strong>」下載檔案。</span>
+        <span class="l-cn">点击“<strong>套用至模拟器</strong>”会将当前路网立即载入浏览器内存并跳转至模拟器测试（刷新页面会还原默认地图）；若要永久保留或提交作业，请点击“<strong>导出 graph.json</strong>”下载文件。</span>
+        <span class="l-en"><strong>Apply to Simulator</strong> loads your draft into the active session immediately (reset on browser reload). Click <strong>Export graph.json</strong> to save your edits permanently to disk.</span>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 8 ==================== -->
+    <section class="chapter" id="ch8">
+      <h2><span class="sec-badge">08</span><span class="l-tw">搭配演算法學習與課堂建議 ＋ FAQ</span><span class="l-cn">搭配算法学习与课堂建议 ＋ FAQ</span><span class="l-en">Learning Workflow &amp; FAQ</span></h2>
+
+      <h3>
+        <span class="l-tw">8.1 建議的「學習網頁 × 模擬器 × 互動實驗室」三步課堂路線</span>
+        <span class="l-cn">8.1 建议的“学习网站 × 模拟器 × 交互实验室”三步课堂路线</span>
+        <span class="l-en">8.1 Recommended 3-Unit Study Sequence</span>
+      </h3>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="l-tw">單元主題</span><span class="l-cn">单元主题</span><span class="l-en">Unit</span></th>
+              <th><span class="l-tw">模擬器實作</span><span class="l-cn">模拟器实作</span><span class="l-en">Simulator Task</span></th>
+              <th><span class="l-tw">搭配教材與實驗</span><span class="l-cn">搭配教材与实验</span><span class="l-en">Paired Learning Resource</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><span class="l-tw">單元一：圖論、排隊老化與搶占</span><span class="l-cn">单元一：图论、排队老化与抢占</span><span class="l-en">Unit 1: Graphs, Aging &amp; Preemption</span></strong></td>
+              <td><span class="l-tw">執行 <code>S3</code> 與 <code>S3b</code>，在服務層觀察「任務管理」積分變化及「調度引擎」匈牙利矩陣。</span><span class="l-cn">运行 <code>S3</code> 与 <code>S3b</code>，在服务层观察“任务管理”积分变化及“调度引擎”匈牙利矩阵。</span><span class="l-en">Run <code>S3</code> &amp; <code>S3b</code>; inspect Task Manager dynamic scores &amp; Hungarian matrix in Dispatch Engine.</span></td>
+              <td><a href="../learn/index.html" target="_blank" rel="noopener"><span class="l-tw">演算法學習網頁 Ch.1–2, 6</span><span class="l-cn">算法学习网站 Ch.1–2, 6</span><span class="l-en">Learning Site Ch.1–2, 6</span></a> + <a href="../lab/index.html" target="_blank" rel="noopener"><span class="l-tw">互動實驗室</span><span class="l-cn">交互实验室</span><span class="l-en">Lab</span></a></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">單元二：時變 A* 與電梯等梯預測</span><span class="l-cn">单元二：时变 A* 与电梯候梯预测</span><span class="l-en">Unit 2: Time-Varying A* &amp; Lift Forecast</span></strong></td>
+              <td><span class="l-tw">執行 <code>S2</code> 對比 <code>Fair-Forecast</code> 與 <code>Fair-Reactive</code>；記錄 L1 vs L2 選梯結果與 K7 MAE。</span><span class="l-cn">运行 <code>S2</code> 对比 <code>Fair-Forecast</code> 与 <code>Fair-Reactive</code>；记录 L1 vs L2 选梯结果与 K7 MAE。</span><span class="l-en">Run <code>S2</code> comparing <code>Fair-Forecast</code> vs. <code>Fair-Reactive</code>; record L1/L2 choices and K7 MAE.</span></td>
+              <td><a href="../learn/index.html" target="_blank" rel="noopener"><span class="l-tw">演算法學習網頁 Ch.3–5, 9–10</span><span class="l-cn">算法学习网站 Ch.3–5, 9–10</span><span class="l-en">Learning Site Ch.3–5, 9–10</span></a> + <a href="../lab/index.html" target="_blank" rel="noopener"><span class="l-tw">互動實驗室</span><span class="l-cn">交互实验室</span><span class="l-en">Lab</span></a></td>
+            </tr>
+            <tr>
+              <td><strong><span class="l-tw">單元三：時空預約、死鎖解除與對照統計</span><span class="l-cn">单元三：时空预约、死锁解除与对照统计</span><span class="l-en">Unit 3: ST-A*, Deadlocks &amp; Stats</span></strong></td>
+              <td><span class="l-tw">在「對比實驗」執行 <code>S1</code> 與 <code>S3</code> 批量對照並匯出 CSV，驗證 <code>Smart</code> 如何消除死鎖並縮短 P95 等待。</span><span class="l-cn">在“对比实验”执行 <code>S1</code> 与 <code>S3</code> 批量对照并导出 CSV，验证 <code>Smart</code> 如何消除死锁并缩短 P95 等待。</span><span class="l-en">Run <code>S1</code> &amp; <code>S3</code> batch tests in A/B Test, export CSV, and verify zero invariant violations + lower p95 waits.</span></td>
+              <td><a href="../learn/index.html" target="_blank" rel="noopener"><span class="l-tw">演算法學習網頁 Ch.7–8, 11</span><span class="l-cn">算法学习网站 Ch.7–8, 11</span><span class="l-en">Learning Site Ch.7–8, 11</span></a> + <a href="../lab/index.html" target="_blank" rel="noopener"><span class="l-tw">互動實驗室</span><span class="l-cn">交互实验室</span><span class="l-en">Lab</span></a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>
+        <span class="l-tw">8.2 常見問題 FAQ</span>
+        <span class="l-cn">8.2 常见问题 FAQ</span>
+        <span class="l-en">8.2 Frequently Asked Questions</span>
+      </h3>
+      <div class="card">
+        <p><strong>Q1: <span class="l-tw">如何把這份操作手冊轉存為 PDF 檔案離線閱讀？</span><span class="l-cn">如何把这份操作手册转存为 PDF 文件离线阅读？</span><span class="l-en">How do I save this manual as a PDF?</span></strong><br>
+        <span class="l-tw">先在頁頂切換成你需要的語言（繁體 / 简体 / EN），點擊「<strong>列印 / 另存 PDF</strong>」按鈕（或按 <kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>⌘</kbd>+<kbd>P</kbd>），目的地選「另存為 PDF」即可自動套用 A4 排版列印。</span>
+        <span class="l-cn">先在页顶切换成你需要的语言（繁體 / 简体 / EN），点击“<strong>打印 / 另存 PDF</strong>”按钮（或按 <kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>⌘</kbd>+<kbd>P</kbd>），目的地选“另存为 PDF”即可自动套用 A4 排版打印。</span>
+        <span class="l-en">Switch to your preferred language at the top-right, click <strong>Print / Save PDF</strong> (or press <kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>⌘</kbd>+<kbd>P</kbd>), and choose <em>Save as PDF</em> for a clean A4 layout.</span></p>
+
+        <p><strong>Q2: <span class="l-tw">如何保證我和組員跑出來的模擬結果一模一樣？</span><span class="l-cn">如何保证我和组员跑出来的模拟结果一模一样？</span><span class="l-en">How do I reproduce exact results across computers?</span></strong><br>
+        <span class="l-tw">確保情境（如 S1）、調度模式（如 Smart）、與頂部「播放設定 → 隨機種子（預設 <code>20261216</code>）」完全一致即可；引擎會固定產出相同的外生事件流。</span>
+        <span class="l-cn">确保情境（如 S1）、调度模式（如 Smart）、与顶部“播放设置 → 随机种子（默认 <code>20261216</code>）”完全一致即可；引擎会固定产出相同的外生事件流。</span>
+        <span class="l-en">Keep the Scenario, Dispatch Mode, and Playback Menu <strong>Seed</strong> (default <code>20261216</code>) identical; all exogenous arrivals and crowd surges are deterministically seeded.</span></p>
+
+        <p><strong>Q3: <span class="l-tw">筆電執行 3D 場景有點卡頓怎麼辦？</span><span class="l-cn">笔记本运行 3D 场景有点卡顿怎么办？</span><span class="l-en">3D view feels slow on a laptop — how can I speed it up?</span></strong><br>
+        <span class="l-tw">在 3D 地圖右上角把圖層中的「模擬人流」與「擁擠熱力」取消勾選，或將「3D 風格」改為「純淨平面圖」，及選擇「單層聚焦」即可大幅降低顯示卡負荷；若純跑數據，可直接用「對比實驗 → 無畫面批量對照」。</span>
+        <span class="l-cn">在 3D 地图右上角把图层中的“模拟人流”与“拥挤热力”取消勾选，或将“3D 风格”改为“纯净平面图”，及选择“单层聚焦”即可大幅降低显卡负荷；若纯跑数据，可直接用“对比实验 → 无画面批量对照”。</span>
+        <span class="l-en">Uncheck <strong>Crowd</strong> and <strong>Heatmap</strong> layers in the 3D HUD, switch style to <strong>Clean Floorplan</strong> or <strong>Single Floor</strong> focus, or use <strong>A/B Test → Headless Batch</strong> for fast multi-seed statistics.</span></p>
+
+        <p style="margin-bottom:0"><strong>Q4: <span class="l-tw">在路網編輯器改壞了地圖，如何回復原廠預設？</span><span class="l-cn">在路网编辑器改坏了地图，如何恢复出厂预设？</span><span class="l-en">How do I reset a custom edited map back to default?</span></strong><br>
+        <span class="l-tw">在編輯器可用「撤銷」鍵，或直接重新整理（Refresh / F5）瀏覽器分頁，模擬器即會重新載入預設的 4 層標準醫院拓撲。</span>
+        <span class="l-cn">在编辑器可用“撤销”键，或直接刷新（Refresh / F5）浏览器分页，模拟器即会重新载入预设的 4 层标准医院拓扑。</span>
+        <span class="l-en">Use <strong>Undo</strong> inside the editor or simply refresh the browser tab to reload the built-in 4-floor hospital topology.</span></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="page-foot">
+  <span class="l-tw">JindoCloud 智能病床運送調度模擬器 v1.1 · 操作手冊 · 模擬數據與參數均為教學假設值</span>
+  <span class="l-cn">JindoCloud 智能病床运送调度模拟器 v1.1 · 操作手册 · 模拟数据与参数均为教学假设值</span>
+  <span class="l-en">JindoCloud Smart Bed Transport Simulator v1.1 · User Manual · Simulated parameters for educational use</span>
+</footer>
+
+<script>
+(function () {
+  var TITLES = {
+    'zh-TW': 'JindoCloud 智能病床運送調度模擬器 · 操作手冊 v1.1',
+    'zh-CN': 'JindoCloud 智能病床运送调度模拟器 · 操作手册 v1.1',
+    'en': 'JindoCloud Smart Bed Transport Simulator · User Manual v1.1'
+  };
+  var HTML_LANG = {
+    'zh-TW': 'zh-Hant',
+    'zh-CN': 'zh-Hans',
+    'en': 'en'
+  };
+
+  function normalizeLang(raw) {
+    if (!raw) return null;
+    var v = String(raw).trim().toLowerCase();
+    if (v === 'zh-tw' || v === 'zh-hant' || v === 'hant' || v === 'tw') return 'zh-TW';
+    if (v === 'zh-cn' || v === 'zh-hans' || v === 'hans' || v === 'cn') return 'zh-CN';
+    if (v === 'en' || v.indexOf('en-') === 0) return 'en';
+    return null;
+  }
+
+  function applyLang(lang) {
+    var safe = TITLES[lang] ? lang : 'zh-TW';
+    document.documentElement.setAttribute('data-lang', safe);
+    document.documentElement.setAttribute('lang', HTML_LANG[safe]);
+    document.title = TITLES[safe];
+    var btns = document.querySelectorAll('.langs button[data-l]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-l') === safe ? 'true' : 'false');
+    }
+    try {
+      localStorage.setItem('jindomed_guide_lang', safe);
+    } catch (e) {}
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var urlLang = normalizeLang(params.get('lang'));
+  var savedLang = null;
+  try {
+    savedLang = normalizeLang(localStorage.getItem('jindomed_guide_lang'));
+  } catch (e) {}
+  applyLang(urlLang || savedLang || 'zh-TW');
+
+  var langBtns = document.querySelectorAll('.langs button[data-l]');
+  for (var i = 0; i < langBtns.length; i++) {
+    langBtns[i].addEventListener('click', function () {
+      applyLang(this.getAttribute('data-l'));
+    });
+  }
+
+  var printBtn = document.getElementById('printBtn');
+  if (printBtn) {
+    printBtn.addEventListener('click', function () {
+      var pd = document.getElementById('printDate');
+      if (pd) {
+        pd.textContent = 'v1.1 · ' + new Date().toISOString().slice(0, 10);
+      }
+      window.print();
+    });
+  }
+
+  var menuBtn = document.getElementById('menuBtn');
+  var toc = document.getElementById('toc');
+  if (menuBtn && toc) {
+    menuBtn.addEventListener('click', function () {
+      var open = toc.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    var tocLinks = toc.querySelectorAll('ol a');
+    for (var j = 0; j < tocLinks.length; j++) {
+      tocLinks[j].addEventListener('click', function () {
+        if (window.innerWidth <= 920) {
+          toc.classList.remove('open');
+          menuBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+  }
+
+  var chapters = document.querySelectorAll('section.chapter[id]');
+  var navLinks = document.querySelectorAll('nav.toc ol a[href^="#"]');
+  function setCurrent(id) {
+    for (var k = 0; k < navLinks.length; k++) {
+      var match = navLinks[k].getAttribute('href') === '#' + id;
+      if (match) navLinks[k].setAttribute('aria-current', 'page');
+      else navLinks[k].removeAttribute('aria-current');
+    }
+  }
+  if (chapters.length > 0) setCurrent(chapters[0].id);
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      for (var m = 0; m < entries.length; m++) {
+        if (entries[m].isIntersecting) {
+          setCurrent(entries[m].target.id);
+        }
+      }
+    }, { rootMargin: '-20% 0px -68% 0px' });
+    for (var n = 0; n < chapters.length; n++) {
+      io.observe(chapters[n]);
+    }
+  }
+})();
+</script>
+</body>
+</html>

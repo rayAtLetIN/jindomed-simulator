@@ -5,7 +5,14 @@ function rewriteStaticSubpages(): Connect.NextHandleFunction {
   return (req, _res, next) => {
     if (req.url) {
       const [pathname, query] = req.url.split('?');
-      if (pathname === '/learn' || pathname === '/learn/' || pathname === '/lab' || pathname === '/lab/') {
+      if (
+        pathname === '/learn' ||
+        pathname === '/learn/' ||
+        pathname === '/lab' ||
+        pathname === '/lab/' ||
+        pathname === '/guide' ||
+        pathname === '/guide/'
+      ) {
         const clean = pathname.replace(/\/$/, '');
         req.url = `${clean}/index.html${query ? `?${query}` : ''}`;
       }

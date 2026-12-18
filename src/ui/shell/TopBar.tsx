@@ -17,6 +17,7 @@ import {
   Gauge,
   BookOpen,
   FlaskConical,
+  FileText,
 } from 'lucide-react';
 import { useSimStore, type MainView } from '../../store/simStore';
 import type { SimGroup } from '../../engine/types';
@@ -320,6 +321,16 @@ export const TopBar: React.FC = () => {
                 <span>{t(lang, 'topbar.popoutNurse')}</span>
               </button>
               <div className="my-1 border-t border-jm-border" />
+              <button
+                onClick={() => {
+                  window.open(`./guide/index.html?lang=${lang}`, '_blank', 'noopener');
+                  setOpenMenu(null);
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
+              >
+                <FileText className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <span>{t(lang, 'topbar.openGuide')}</span>
+              </button>
               <button
                 onClick={() => {
                   window.open('./learn/index.html', '_blank', 'noopener');
