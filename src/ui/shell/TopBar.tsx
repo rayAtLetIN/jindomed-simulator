@@ -18,6 +18,7 @@ import {
   BookOpen,
   FlaskConical,
   FileText,
+  Gamepad2,
 } from 'lucide-react';
 import { useSimStore, type MainView } from '../../store/simStore';
 import type { SimGroup } from '../../engine/types';
@@ -350,6 +351,16 @@ export const TopBar: React.FC = () => {
               >
                 <FlaskConical className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                 <span>{t(lang, 'topbar.openLab')}</span>
+              </button>
+              <button
+                onClick={() => {
+                  window.open(`./arcade/index.html?lang=${lang}`, '_blank', 'noopener');
+                  setOpenMenu(null);
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-jm-accentSoft text-left text-xs font-semibold text-jm-text flex items-center gap-2"
+              >
+                <Gamepad2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span>{t(lang, 'topbar.openArcade')}</span>
               </button>
             </div>
           )}

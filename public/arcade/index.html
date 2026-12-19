@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JindoCloud 演算法遊樂場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;600;700&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./arcade.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand" id="homeBrand" role="button" tabindex="0">
+      <img src="../logo-jindomed.png" alt="JindoMed">
+      <div>
+        <div class="brand-name" id="brandTitle"></div>
+        <div class="brand-sub" id="brandSub"></div>
+      </div>
+    </div>
+    <div class="star-pill" id="starTotal">★ 0 / 33</div>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-l="zh-TW">繁體</button>
+      <button type="button" data-l="zh-CN">简体</button>
+      <button type="button" data-l="en">EN</button>
+    </div>
+    <a class="btn" href="../" id="backSim"></a>
+  </div>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<footer class="foot" id="footText"></footer>
+
+<script src="./i18n.js"></script>
+<script src="./games-1-6.js"></script>
+<script src="./games-7-11.js"></script>
+<script>
+(function () {
+  var A = window.ARCADE;
+  var activeId = null;
+
+  function updateHeader() {
+    document.getElementById('brandTitle').textContent = A.t(A.UI.brandTitle);
+    document.getElementById('brandSub').textContent = A.t(A.UI.brandSub);
+    document.getElementById('backSim').textContent = '← ' + A.t(A.UI.backSim);
+    document.getElementById('footText').textContent = A.t(A.UI.footer);
+    document.getElementById('starTotal').textContent = '★ ' + A.totalStars() + ' / ' + (A.LEVELS.length * 3);
+    var btns = document.querySelectorAll('.langs button[data-l]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-l') === A.lang ? 'true' : 'false');
+    }
+  }
+
+  function renderMap() {
+    activeId = null;
+    if (window.location.hash) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    var app = document.getElementById('app');
+    var earned = A.totalStars();
+    var maxStars = A.LEVELS.length * 3;
+    var pct = Math.round((earned / maxStars) * 100);
+
+    var cards = A.LEVELS.map(function (lv) {
+      var st = A.stars[lv.id] || 0;
+      return '<article class="level-card ' + (st === 3 ? 'mastered' : '') + '" data-lv="' + lv.id + '" role="button" tabindex="0">' +
+        '<div class="lc-top">' +
+          '<span class="lc-badge">Ch.' + lv.ch + '</span>' +
+          '<span class="lc-stars" aria-label="' + st + ' of 3 stars">' + A.renderStars(st) + '</span>' +
+        '</div>' +
+        '<h3 class="lc-title"><span class="lc-icon">' + lv.icon + '</span><span>' + A.t(lv.title) + '</span></h3>' +
+        '<p class="lc-sub">' + A.t(lv.subtitle) + '</p>' +
+        '<div class="lc-concept">' + A.t(lv.concept) + '</div>' +
+        '<div style="display:flex;justify-content:flex-end;margin-top:4px">' +
+          '<span class="btn btn-sm ' + (st > 0 ? '' : 'btn-primary') + '">' + (st > 0 ? A.t(A.UI.replay) : A.t(A.UI.play)) + '</span>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    app.innerHTML =
+      '<section class="hero">' +
+        '<div>' +
+          '<h1>' + A.t(A.UI.heroTitle) + '</h1>' +
+          '<p>' + A.t(A.UI.heroDesc) + '</p>' +
+        '</div>' +
+        '<div class="hero-stats">' +
+          '<div style="font-size:13px;font-weight:700;opacity:0.9">' + A.t(A.UI.progressLbl) + ' · ' + earned + ' / ' + maxStars + ' (' + pct + '%)</div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<button type="button" class="btn btn-sm" id="resetProgBtn" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.3);color:#fff">' + A.t(A.UI.resetAll) + '</button>' +
+        '</div>' +
+      '</section>' +
+      '<div class="level-grid">' + cards + '</div>';
+
+    var cardEls = app.querySelectorAll('.level-card');
+    for (var i = 0; i < cardEls.length; i++) {
+      (function (el) {
+        el.addEventListener('click', function () { openLevel(el.getAttribute('data-lv')); });
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLevel(el.getAttribute('data-lv')); }
+        });
+      })(cardEls[i]);
+    }
+    document.getElementById('resetProgBtn').addEventListener('click', function () {
+      if (window.confirm(A.t(A.UI.resetConfirm))) {
+        A.resetStars();
+        updateHeader();
+        renderMap();
+      }
+    });
+  }
+
+  function openLevel(id) {
+    var idx = -1;
+    for (var i = 0; i < A.LEVELS.length; i++) {
+      if (A.LEVELS[i].id === id) { idx = i; break; }
+    }
+    if (idx < 0) { renderMap(); return; }
+    activeId = id;
+    var lv = A.LEVELS[idx];
+    var prevLv = idx > 0 ? A.LEVELS[idx - 1] : null;
+    var nextLv = idx < A.LEVELS.length - 1 ? A.LEVELS[idx + 1] : null;
+    history.replaceState(null, '', '#' + id);
+
+    var app = document.getElementById('app');
+    app.innerHTML =
+      '<div class="stage-nav">' +
+        '<button type="button" class="btn btn-sm" id="navBack">' + A.t(A.UI.backMap) + '</button>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" class="btn btn-sm" id="navPrev" ' + (prevLv ? '' : 'disabled') + '>' + A.t(A.UI.prevLvl) + '</button>' +
+          '<button type="button" class="btn btn-sm" id="navRestart">' + A.t(A.UI.restart) + '</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="navNext" ' + (nextLv ? '' : 'disabled') + '>' + A.t(A.UI.nextLvl) + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<section class="stage-card">' +
+        '<div class="stage-head">' +
+          '<div>' +
+            '<span class="lc-badge">Ch.' + lv.ch + ' · ' + A.t(lv.concept) + '</span>' +
+            '<h2>' + lv.icon + ' ' + A.t(lv.title) + '</h2>' +
+            '<p>' + A.t(lv.subtitle) + '</p>' +
+          '</div>' +
+          '<div class="stage-stars" id="stageStars">' + A.renderStars(A.stars[id] || 0) + '</div>' +
+        '</div>' +
+        '<div id="gameMount"></div>' +
+        '<div class="takeaway">' +
+          '<h4>' + A.t(A.UI.takeawayTitle) + '</h4>' +
+          '<p>' + A.t(lv.takeaway) + '</p>' +
+          '<div class="takeaway-links">' +
+            '<a class="btn btn-sm" href="../learn/index.html' + lv.learnHash + '" target="_blank" rel="noopener">' + A.t(A.UI.openLearn) + '</a>' +
+            '<a class="btn btn-sm" href="../lab/index.html" target="_blank" rel="noopener">' + A.t(A.UI.openLab) + '</a>' +
+            '<a class="btn btn-sm" href="../guide/index.html?lang=' + A.lang + '" target="_blank" rel="noopener">' + A.t(A.UI.openGuide) + '</a>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+
+    document.getElementById('navBack').addEventListener('click', renderMap);
+    document.getElementById('navRestart').addEventListener('click', function () { openLevel(id); });
+    if (prevLv) document.getElementById('navPrev').addEventListener('click', function () { openLevel(prevLv.id); });
+    if (nextLv) document.getElementById('navNext').addEventListener('click', function () { openLevel(nextLv.id); });
+
+    var mountFn = A.getGame(id);
+    if (mountFn) {
+      mountFn(document.getElementById('gameMount'), {
+        awardStars: function (n) {
+          var best = A.awardStars(id, n);
+          var stEl = document.getElementById('stageStars');
+          if (stEl) stEl.innerHTML = A.renderStars(best);
+          updateHeader();
+        }
+      });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  A.onLangChange(function () {
+    updateHeader();
+    if (activeId) openLevel(activeId);
+    else renderMap();
+  });
+
+  var langBtns = document.querySelectorAll('.langs button[data-l]');
+  for (var i = 0; i < langBtns.length; i++) {
+    langBtns[i].addEventListener('click', function () {
+      A.setLang(this.getAttribute('data-l'));
+    });
+  }
+  document.getElementById('homeBrand').addEventListener('click', renderMap);
+  document.getElementById('homeBrand').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renderMap(); }
+  });
+
+  A.setLang(A.lang);
+  var hash = (window.location.hash || '').replace('#', '');
+  if (hash && A.getGame(hash)) openLevel(hash);
+  else renderMap();
+})();
+</script>
+</body>
+</html>

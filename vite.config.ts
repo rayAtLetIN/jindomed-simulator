@@ -11,7 +11,9 @@ function rewriteStaticSubpages(): Connect.NextHandleFunction {
         pathname === '/lab' ||
         pathname === '/lab/' ||
         pathname === '/guide' ||
-        pathname === '/guide/'
+        pathname === '/guide/' ||
+        pathname === '/arcade' ||
+        pathname === '/arcade/'
       ) {
         const clean = pathname.replace(/\/$/, '');
         req.url = `${clean}/index.html${query ? `?${query}` : ''}`;
